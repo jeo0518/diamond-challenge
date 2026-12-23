@@ -71,13 +71,32 @@ export default function ItemPicker({ menu, onAdd, disabled }: Props) {
   );
 }
 
-function ItemForm({ item, onSave, onCancel }: { item: Item; onSave: (i: AddItemInput) => Promise<string | null>; onCancel: () => void }) {
+export type PickerItem = Item;
+
+/** Choose options, quantity, and notes for one item. `initial` pre-fills it when editing. */
+export function ItemForm({
+  item,
+  onSave,
+  onCancel,
+  initial,
+  saveVerb = "Add",
+}: {
+  item: Item;
+  onSave: (i: AddItemInput) => Promise<string | null>;
+  onCancel: () => void;
+  initial?: { optionIds: string[]; quantity: number; notes: string };
+  saveVerb?: string;
+}) {
   // Pre-select the first option of required pick-one groups, so most items are one tap.
   const [picked, setPicked] = useState<Set<string>>(
-    () => new Set(item.optionGroups.filter((g) => g.required && g.maxSelect === 1).map((g) => g.options[0]?.id).filter(Boolean)),
+    () =>
+      new Set(
+        initial?.optionIds ??
+          item.optionGroups.filter((g) => g.required && g.maxSelect === 1).map((g) => g.options[0]?.id).filter(Boolean),
+      ),
   );
-  const [quantity, setQuantity] = useState(1);
-  const [notes, setNotes] = useState("");
+  const [quantity, setQuantity] = useState(initial?.quantity ?? 1);
+  const [notes, setNotes] = useState(initial?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -165,7 +184,7 @@ function ItemForm({ item, onSave, onCancel }: { item: Item; onSave: (i: AddItemI
           disabled={saving}
           className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
         >
-          {saving ? "Adding…" : `Add ${quantity} · ${formatCents(unit * quantity)}`}
+          {saving ? "Saving…" : `${saveVerb} ${quantity} · ${formatCents(unit * quantity)}`}
         </button>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

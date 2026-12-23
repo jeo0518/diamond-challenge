@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLineSnapshot, type OrderableItem } from "./orderLines";
+import { buildLineSnapshot, matchOptionIds, type OrderableItem } from "./orderLines";
 
 const burger: OrderableItem = {
   id: "burger",
@@ -49,5 +49,14 @@ describe("buildLineSnapshot", () => {
     expect(buildLineSnapshot(burger, ["small", "pineapple"]).ok).toBe(false);
     expect(buildLineSnapshot(burger, ["small", "small"]).ok).toBe(false);
     expect(buildLineSnapshot({ ...burger, isAvailable: false }, ["small"]).ok).toBe(false);
+  });
+});
+
+describe("matchOptionIds", () => {
+  it("maps saved option names back to today's ids", () => {
+    expect(matchOptionIds(burger.optionGroups, [{ group: "Size", option: "Large", priceDelta: 200 }, { group: "Add-ons", option: "Egg", priceDelta: 125 }])).toEqual(["large", "egg"]);
+  });
+  it("returns null when an option was removed from the menu", () => {
+    expect(matchOptionIds(burger.optionGroups, [{ group: "Size", option: "Huge", priceDelta: 0 }])).toBeNull();
   });
 });

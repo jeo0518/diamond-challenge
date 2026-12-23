@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: Ctx) {
     where: { groupOrderId: order.id, participantToken: token },
     orderBy: { createdAt: "asc" },
     select: {
-      id: true, participantName: true, itemNameSnapshot: true, unitPriceSnapshot: true,
+      id: true, menuItemId: true, participantName: true, itemNameSnapshot: true, unitPriceSnapshot: true,
       quantity: true, selectedOptionsSnapshot: true, specialInstructions: true,
     },
   });

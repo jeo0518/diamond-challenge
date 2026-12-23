@@ -4,13 +4,14 @@
 // and edit/remove ONLY their own items. No account needed.
 // Their name and a random token are saved in this browser (localStorage).
 import { useCallback, useEffect, useState } from "react";
-import ItemPicker, { type AddItemInput } from "@/components/group/ItemPicker";
+import ItemPicker, { ItemForm, type AddItemInput } from "@/components/group/ItemPicker";
 import type { PickerMenu } from "@/lib/groupOrders";
-import { describeOptions, lineUnitPrice, readOptions } from "@/lib/orderLines";
+import { describeOptions, lineUnitPrice, matchOptionIds, readOptions } from "@/lib/orderLines";
 import { formatCents } from "@/lib/format";
 
 type Line = {
   id: string;
+  menuItemId: string;
   participantName: string;
   itemNameSnapshot: string;
   unitPriceSnapshot: number;
@@ -35,6 +36,9 @@ export default function ParticipantView({ shareCode, menu, isOpen }: { shareCode
   const [lines, setLines] = useState<Line[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
+  const [editingLine, setEditingLine] = useState<string | null>(null);
+  // Every menu item by id, to reopen an item for editing.
+  const itemsById = new Map(menu.flatMap((c) => c.items).map((i) => [i.id, i]));
 
   // Load the saved name/token for this order (if this browser joined before).
   useEffect(() => {
@@ -91,6 +95,18 @@ export default function ParticipantView({ shareCode, menu, isOpen }: { shareCode
     return null;
   }
 
+  async function saveEdit(line: Line, input: AddItemInput) {
+    const { ok, data } = await api(`/${line.id}`, "PUT", {
+      quantity: input.quantity,
+      optionIds: input.optionIds,
+      specialInstructions: input.specialInstructions,
+    });
+    if (!ok) return data.error ?? "Couldn't save that change.";
+    setEditingLine(null);
+    await refresh();
+    return null;
+  }
+
   async function setQuantity(line: Line, quantity: number) {
     setError(null);
     const { ok, data } = quantity < 1 ? await api(`/${line.id}`, "DELETE") : await api(`/${line.id}`, "PATCH", { quantity });
@@ -139,7 +155,23 @@ export default function ParticipantView({ shareCode, menu, isOpen }: { shareCode
           <p className="text-sm text-gray-500">{isOpen ? "Nothing yet — add something from the menu." : "You didn't add anything."}</p>
         ) : (
           <ul className="divide-y divide-gray-100">
-            {lines.map((l) => (
+            {lines.map((l) => {
+              const item = itemsById.get(l.menuItemId);
+              const savedIds = item ? matchOptionIds(item.optionGroups, readOptions(l.selectedOptionsSnapshot)) : null;
+              if (editingLine === l.id && item) {
+                return (
+                  <li key={l.id} className="py-2">
+                    <ItemForm
+                      item={item}
+                      initial={{ optionIds: savedIds ?? [], quantity: l.quantity, notes: l.specialInstructions ?? "" }}
+                      saveVerb="Save"
+                      onCancel={() => setEditingLine(null)}
+                      onSave={(input) => saveEdit(l, input)}
+                    />
+                  </li>
+                );
+              }
+              return (
               <li key={l.id} className="py-2 text-sm">
                 <div className="flex justify-between gap-2">
                   <p className="font-medium">{l.itemNameSnapshot}</p>
@@ -152,13 +184,19 @@ export default function ParticipantView({ shareCode, menu, isOpen }: { shareCode
                     <button aria-label={`Fewer ${l.itemNameSnapshot}`} onClick={() => setQuantity(l, l.quantity - 1)} className="h-7 w-7 rounded border border-gray-300">−</button>
                     <span className="w-6 text-center">{l.quantity}</span>
                     <button aria-label={`More ${l.itemNameSnapshot}`} onClick={() => setQuantity(l, l.quantity + 1)} className="h-7 w-7 rounded border border-gray-300">+</button>
-                    <button onClick={() => setQuantity(l, 0)} className="ml-auto text-xs text-red-600 hover:underline">Remove</button>
+                    {item && (
+                      <button onClick={() => setEditingLine(l.id)} className="ml-auto text-xs font-medium text-orange-700 hover:underline">
+                        Edit
+                      </button>
+                    )}
+                    <button onClick={() => setQuantity(l, 0)} className={`${item ? "" : "ml-auto "}text-xs text-red-600 hover:underline`}>Remove</button>
                   </div>
                 ) : (
                   <p className="text-xs text-gray-500">Qty {l.quantity}</p>
                 )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         {lines.length > 0 && (

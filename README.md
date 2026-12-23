@@ -129,7 +129,8 @@ Deleting a menu item or category only hides it (soft delete), so past orders nev
    and a deadline for people to add items.
 2. They land on **`/group/[id]`** with a share link like `http://localhost:3000/join/k3Jd9xQ2mPzr`.
 3. Anyone with the link opens **`/join/[shareCode]`**, types a name (no account), and adds items.
-   Their browser keeps a random token, so they can change or remove **only their own** items until the deadline.
+   Their browser keeps a random token, so they can **edit** (options, quantity, notes) or remove **only their own**
+   items until the deadline.
 4. The organizer's page refreshes every 15 seconds: who ordered what, item totals, and the price with bulk
    discounts. They can remove any item, add items for anyone, or close collection early.
 5. **Submit to Restaurant** re-checks the rules on the server (min/max items, lead time, slot capacity,

@@ -3,7 +3,7 @@
 // option ids by group name + option name, then re-check them like a new item.
 // Lines that no longer fit (item removed, option gone, new required choice)
 // are skipped and reported to the organizer.
-import { buildLineSnapshot, readOptions, type LineSnapshot, type OrderableItem } from "@/lib/orderLines";
+import { buildLineSnapshot, matchOptionIds, readOptions, type LineSnapshot, type OrderableItem } from "@/lib/orderLines";
 
 type OldLine = {
   menuItemId: string;
@@ -33,14 +33,8 @@ export function copyLinesToCurrentMenu(oldLines: OldLine[], currentItems: Map<st
       continue;
     }
     // Find today's option id for each old choice.
-    const optionIds: string[] = [];
-    let missing = false;
-    for (const old of readOptions(line.selectedOptionsSnapshot)) {
-      const option = item.optionGroups.find((g) => g.name === old.group)?.options.find((o) => o.name === old.option);
-      if (!option) missing = true;
-      else optionIds.push(option.id);
-    }
-    const result = missing ? null : buildLineSnapshot(item, optionIds);
+    const optionIds = matchOptionIds(item.optionGroups, readOptions(line.selectedOptionsSnapshot));
+    const result = optionIds ? buildLineSnapshot(item, optionIds) : null;
     if (!result || !result.ok) {
       skipped.push(label);
       continue;

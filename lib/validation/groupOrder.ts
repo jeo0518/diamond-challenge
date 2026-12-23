@@ -53,6 +53,9 @@ export const addLineSchema = z.object({
     .transform((s) => s || null),
 });
 
+/** Editing an item already in the cart: same menu item, new options/quantity/notes. */
+export const editLineSchema = addLineSchema.pick({ quantity: true, optionIds: true, specialInstructions: true });
+
 export const updateQuantitySchema = z.object({
   quantity: z.number().int().min(1).max(100),
 });

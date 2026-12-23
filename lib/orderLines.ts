@@ -58,6 +58,24 @@ export function buildLineSnapshot(
   };
 }
 
+/**
+ * Finds today's option ids for options saved by NAME on an order line
+ * (group name + option name). Returns null if any saved option no longer exists.
+ * Used by Reorder and by "Edit" on an item already in the cart.
+ */
+export function matchOptionIds(
+  groups: { name: string; options: { id: string; name: string }[] }[],
+  selected: SelectedOption[],
+): string[] | null {
+  const ids: string[] = [];
+  for (const s of selected) {
+    const option = groups.find((g) => g.name === s.group)?.options.find((o) => o.name === s.option);
+    if (!option) return null;
+    ids.push(option.id);
+  }
+  return ids;
+}
+
 /** Reads the JSON snapshot column back as a typed list. */
 export function readOptions(json: unknown): SelectedOption[] {
   return Array.isArray(json) ? (json as SelectedOption[]) : [];

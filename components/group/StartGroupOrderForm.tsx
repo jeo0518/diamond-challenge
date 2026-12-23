@@ -13,6 +13,8 @@ type Props = {
   allowsDelivery: boolean;
   deliveryRadiusMiles: number | null;
   leadTimeHours: number;
+  /** The organizer's saved delivery addresses (Account page). */
+  savedAddresses: { id: string; label: string; address: string; zip: string | null }[];
   /** e.g. "Central Time" — the time zone all times on this form are in. */
   timeZoneLabel: string;
   slotsByDay: { day: string; slots: SlotOption[] }[];
@@ -35,6 +37,10 @@ export default function StartGroupOrderForm(props: Props) {
   );
   const [deadline, setDeadline] = useState(() => (firstOpen ? defaultDeadline(firstOpen.iso) : ""));
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [address, setAddress] = useState(props.reorder?.deliveryAddress ?? "");
+  const [zip, setZip] = useState("");
+  const [saveAddress, setSaveAddress] = useState(false);
+  const isSaved = props.savedAddresses.some((a) => a.address === address.trim());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const hydrated = useHydrated();
@@ -76,8 +82,8 @@ export default function StartGroupOrderForm(props: Props) {
         participantDeadline: deadline, // local time in the restaurant's time zone; the server converts it
         fulfillment,
         expectedHeadcount: headcount ? Number(headcount) : null,
-        deliveryAddress: fulfillment === "DELIVERY" ? String(form.get("deliveryAddress") ?? "") || null : null,
-        deliveryZip: fulfillment === "DELIVERY" ? String(form.get("deliveryZip") ?? "").trim() || null : null,
+        deliveryAddress: fulfillment === "DELIVERY" ? address.trim() || null : null,
+        deliveryZip: fulfillment === "DELIVERY" ? zip.trim() || null : null,
         deliveryLat: fulfillment === "DELIVERY" ? (coords?.lat ?? null) : null,
         deliveryLng: fulfillment === "DELIVERY" ? (coords?.lng ?? null) : null,
         reorderFromId: props.reorder?.fromId ?? null,
@@ -86,6 +92,15 @@ export default function StartGroupOrderForm(props: Props) {
     const data = await res?.json().catch(() => ({}));
     setSaving(false);
     if (!res?.ok) return setError(data?.error ?? "Couldn't start the order. Please try again.");
+    // Save the delivery address to the account if asked (the order is already created either way).
+    if (fulfillment === "DELIVERY" && saveAddress && !isSaved) {
+      await fetch("/api/addresses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Named after the first part of the address, e.g. "Example High School".
+        body: JSON.stringify({ label: address.trim().split(",")[0].slice(0, 40), address: address.trim(), zip: zip.trim() || undefined }),
+      }).catch(() => null);
+    }
     // After a reorder, tell the group page how many items were copied and which were skipped.
     const query = props.reorder ? `?copied=${data.copied}&skipped=${encodeURIComponent((data.skipped ?? []).join("|"))}` : "";
     router.push(`/group/${data.id}${query}`);
@@ -145,14 +160,36 @@ export default function StartGroupOrderForm(props: Props) {
 
       {fulfillment === "DELIVERY" && (
         <div className="space-y-3 rounded-lg bg-gray-50 p-3">
+          {props.savedAddresses.length > 0 && (
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">Use a saved address</span>
+              <select
+                aria-label="Use a saved address"
+                defaultValue=""
+                onChange={(e) => {
+                  const a = props.savedAddresses.find((x) => x.id === e.target.value);
+                  if (a) {
+                    setAddress(a.address);
+                    setZip(a.zip ?? "");
+                  }
+                }}
+                className={field}
+              >
+                <option value="">Choose…</option>
+                {props.savedAddresses.map((a) => (
+                  <option key={a.id} value={a.id}>{a.label}: {a.address}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Delivery address</span>
-            <input name="deliveryAddress" defaultValue={props.reorder?.deliveryAddress ?? ""} required maxLength={200} placeholder="School name, street, room/door" className={field} />
+            <input name="deliveryAddress" value={address} onChange={(e) => setAddress(e.target.value)} required maxLength={200} placeholder="School name, street, room/door" className={field} />
           </label>
           <div className="flex flex-wrap items-end gap-3">
             <label className="block">
               <span className="mb-1 block text-sm font-medium">ZIP code</span>
-              <input name="deliveryZip" maxLength={10} inputMode="numeric" placeholder="78701" className={`${field} w-32`} />
+              <input name="deliveryZip" value={zip} onChange={(e) => setZip(e.target.value)} maxLength={10} inputMode="numeric" placeholder="78701" className={`${field} w-32`} />
             </label>
             <span className="pb-2 text-sm text-gray-500">or</span>
             <button type="button" onClick={useMyLocation} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50">
@@ -160,6 +197,12 @@ export default function StartGroupOrderForm(props: Props) {
             </button>
           </div>
           <p className="text-xs text-gray-500">We use this only to check the restaurant delivers that far.</p>
+          {address.trim() && !isSaved && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="h-4 w-4 accent-orange-600" />
+              Save this address to my account
+            </label>
+          )}
         </div>
       )}
 

@@ -50,6 +50,7 @@ model User {
   statusChanges   OrderStatusEvent[]
   resetTokens     PasswordResetToken[]
   favorites       Favorite[]
+  addresses       SavedAddress[]
 }
 
 model Restaurant {
@@ -291,4 +292,17 @@ model Favorite {
 
   @@id([userId, restaurantId])
   @@index([restaurantId])
+}
+
+// A customer's saved delivery address (added), e.g. "School band room".
+model SavedAddress {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String // short name shown in the picker
+  address   String
+  zip       String? // used to check the delivery distance
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

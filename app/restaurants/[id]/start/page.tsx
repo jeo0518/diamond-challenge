@@ -34,6 +34,12 @@ export default async function StartGroupOrderPage({
       })
     : null;
 
+  const savedAddresses = await prisma.savedAddress.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, label: true, address: true, zip: true },
+  });
+
   // Group slots by day for the dropdown. Times are formatted here (server time zone).
   const slots = await availableSlots(restaurant);
   const slotsByDay: { day: string; slots: { iso: string; time: string; remaining: number; latestDeadline: string }[] }[] = [];
@@ -77,6 +83,7 @@ export default async function StartGroupOrderPage({
           deliveryRadiusMiles={restaurant.deliveryRadiusMiles}
           leadTimeHours={restaurant.leadTimeHours}
           timeZoneLabel={timeZoneLabel()}
+          savedAddresses={savedAddresses}
           slotsByDay={slotsByDay}
           reorder={
             source

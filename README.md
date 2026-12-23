@@ -99,6 +99,11 @@ There are two separate account types with separate pages:
   - No email for "preparing" or "completed", to keep inboxes quiet. Participants have no accounts, so they get no email.
   - A failed email never blocks an order; it's only logged.
 
+## Saved addresses
+
+Customers save delivery addresses (up to 10) on the **Account** page. When starting a delivery order they can pick
+one from **Use a saved address**, or tick **Save this address to my account** for a new one.
+
 ## Favorites
 
 Customers tap **☆ Add to favorites** on a restaurant's page. Favorites get a ★ in search, and the

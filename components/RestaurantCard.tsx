@@ -17,9 +17,10 @@ type Props = {
     distanceMiles: number;
   };
   href: string;
+  favorite?: boolean;
 };
 
-export default function RestaurantCard({ restaurant: r, href }: Props) {
+export default function RestaurantCard({ restaurant: r, href, favorite }: Props) {
   const fulfillment = [r.allowsPickup && "Pickup", r.allowsDelivery && "Delivery"].filter(Boolean).join(" · ");
   return (
     <Link
@@ -29,7 +30,10 @@ export default function RestaurantCard({ restaurant: r, href }: Props) {
       {r.isSample && <SampleBadge className="mb-2" />}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-semibold leading-snug">{r.name}</h2>
+          <h2 className="font-semibold leading-snug">
+            {favorite && <span className="mr-1 text-amber-500" aria-label="Favorite">★</span>}
+            {r.name}
+          </h2>
           <p className="text-sm text-gray-500">{r.cuisine}</p>
         </div>
         <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-sm font-semibold text-orange-700">

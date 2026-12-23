@@ -10,6 +10,7 @@ import { isVisibleToCustomers } from "@/lib/visibility";
 import { isAdmin } from "@/lib/admin";
 import { DAY_NAMES, formatCents, formatDelta, formatLeadTime, formatMiles, formatTime } from "@/lib/format";
 import SampleBadge from "@/components/SampleBadge";
+import FavoriteButton from "@/components/FavoriteButton";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -57,6 +58,10 @@ export default async function RestaurantDetailPage({ params, searchParams }: { p
   const adminPreview = !visible && isAdmin(user);
   if (!restaurant || (!visible && !adminPreview)) notFound();
 
+  const isFavorite = Boolean(
+    await prisma.favorite.findUnique({ where: { userId_restaurantId: { userId: user.id, restaurantId: restaurant.id } } }),
+  );
+
   // Distance, if the search page passed along a location.
   const sp = await searchParams;
   const lat = Number(sp.lat);
@@ -95,7 +100,10 @@ export default async function RestaurantDetailPage({ params, searchParams }: { p
       {/* Header */}
       <section className="space-y-2 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
         {restaurant.isSample && <SampleBadge />}
-        <h1 className="text-2xl font-bold">{restaurant.name}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h1 className="text-2xl font-bold">{restaurant.name}</h1>
+          {!adminPreview && <FavoriteButton restaurantId={restaurant.id} initial={isFavorite} />}
+        </div>
         <p className="text-gray-600">
           {restaurant.cuisine}
           {distance != null && <> · {formatMiles(distance)} away</>}

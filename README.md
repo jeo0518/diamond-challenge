@@ -99,6 +99,11 @@ There are two separate account types with separate pages:
   - No email for "preparing" or "completed", to keep inboxes quiet. Participants have no accounts, so they get no email.
   - A failed email never blocks an order; it's only logged.
 
+## Favorites
+
+Customers tap **☆ Add to favorites** on a restaurant's page. Favorites get a ★ in search, and the
+**★ Favorites only** filter shows just those. Favorites are per person.
+
 ## Restaurant approval (admins)
 
 New restaurants are **hidden from customers until an admin approves them**, so nobody can add a fake restaurant.

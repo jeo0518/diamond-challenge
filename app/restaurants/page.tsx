@@ -28,12 +28,13 @@ const paramsSchema = z.object({
   miles: z.union([z.literal("any"), optionalNumber]).optional().catch(undefined),
   size: z.coerce.number().int().positive().max(10000).optional().catch(undefined),
   cuisine: z.string().max(50).optional().catch(undefined),
+  fav: z.literal("1").optional().catch(undefined), // favorites only
 });
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function RestaurantsPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireRole("CUSTOMER");
+  const user = await requireRole("CUSTOMER");
 
   const raw = await searchParams;
   const flat = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
@@ -70,11 +71,15 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
     },
   });
 
+  const favoriteIds = new Set(
+    (await prisma.favorite.findMany({ where: { userId: user.id }, select: { restaurantId: true } })).map((f) => f.restaurantId),
+  );
+
   // Cuisine dropdown choices come from whatever is in the database.
   const cuisines = [...new Set(restaurants.filter((r) => r.acceptsGroupOrders).map((r) => r.cuisine))].sort();
 
   const maxMiles = params.miles === "any" ? undefined : (params.miles ?? DEFAULT_MILES);
-  const results = searchRestaurants(restaurants, center, {
+  const results = searchRestaurants(params.fav ? restaurants.filter((r) => favoriteIds.has(r.id)) : restaurants, center, {
     text: params.q,
     maxMiles,
     groupSize: params.size,
@@ -82,7 +87,7 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
     showSamples,
   });
 
-  const hasFilters = Boolean(params.q || (params.miles && params.miles !== DEFAULT_MILES) || params.size || params.cuisine);
+  const hasFilters = Boolean(params.q || (params.miles && params.miles !== DEFAULT_MILES) || params.size || params.cuisine || params.fav);
   // Keep the location in links to detail pages so they can show distance too.
   const locationQuery =
     source === "gps" ? `?lat=${center.lat}&lng=${center.lng}` : source === "place" ? `?place=${encodeURIComponent(params.place!)}` : "";
@@ -132,6 +137,10 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
           <span className="mb-1 block text-sm font-medium">Group of at least</span>
           <input name="size" type="number" min={1} inputMode="numeric" defaultValue={params.size ?? ""} placeholder="e.g. 40" className={field} />
         </label>
+        <label className="col-span-2 flex items-center gap-2 text-sm sm:col-span-5">
+          <input type="checkbox" name="fav" value="1" defaultChecked={Boolean(params.fav)} className="h-4 w-4 accent-orange-600" />
+          ★ Favorites only {favoriteIds.size > 0 ? `(${favoriteIds.size})` : ""}
+        </label>
         <div className="col-span-2 flex gap-2 sm:col-span-5">
           <button type="submit" className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700">
             Apply filters
@@ -152,7 +161,7 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
 
       {results.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600">
-          <p className="font-medium">No restaurants match.</p>
+          <p className="font-medium">{params.fav && favoriteIds.size === 0 ? "No favorites yet. Tap ☆ on a restaurant's page to add one." : "No restaurants match."}</p>
           {hasFilters && <p className="mt-1">Try a larger distance or fewer filters.</p>}
           {source !== "default" && (
             <p className="mt-1">
@@ -166,7 +175,7 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {results.map((r) => (
-            <RestaurantCard key={r.id} restaurant={r} href={`/restaurants/${r.id}${locationQuery}`} />
+            <RestaurantCard key={r.id} restaurant={r} href={`/restaurants/${r.id}${locationQuery}`} favorite={favoriteIds.has(r.id)} />
           ))}
         </div>
       )}

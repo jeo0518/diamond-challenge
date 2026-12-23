@@ -49,6 +49,7 @@ model User {
   organizedOrders GroupOrder[] // only used by CUSTOMER accounts
   statusChanges   OrderStatusEvent[]
   resetTokens     PasswordResetToken[]
+  favorites       Favorite[]
 }
 
 model Restaurant {
@@ -93,6 +94,7 @@ model Restaurant {
   menuItems     MenuItem[]
   discountTiers BulkDiscountTier[]
   groupOrders   GroupOrder[]
+  favoritedBy   Favorite[]
 
   @@index([ownerId])
 }
@@ -277,4 +279,16 @@ model PasswordResetToken {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+}
+
+// A customer's starred restaurant (added).
+model Favorite {
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@id([userId, restaurantId])
+  @@index([restaurantId])
 }

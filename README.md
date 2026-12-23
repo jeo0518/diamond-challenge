@@ -85,6 +85,15 @@ There are two separate account types with separate pages:
 - Owner API routes (`app/api/owner/...`) use `requireOwnerApi()` in `lib/owner.ts`, which only ever
   loads the caller's own restaurant, so an owner can't touch another restaurant's data.
 
+## Accounts, password reset, and email
+
+- **Account page** (`/account`, click your name in the top bar): change your name, phone, login email
+  (needs your current password), and password. Works for customers and owners.
+- **Forgot password?** link on both login pages → emails a reset link that works once, for 1 hour
+  (max 3 links per hour). Only a hash of the link's token is stored.
+- **Emails** are sent with [Resend](https://resend.com) when `RESEND_API_KEY` is set (see `docs/DEPLOY.md`).
+  Without a key (on your Mac), each email is **printed in the terminal** running `npm run dev`. Copy the link from there.
+
 ## Restaurant approval (admins)
 
 New restaurants are **hidden from customers until an admin approves them**, so nobody can add a fake restaurant.

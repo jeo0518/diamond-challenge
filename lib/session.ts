@@ -4,14 +4,24 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { HOME_FOR_ROLE, LOGIN_FOR_ROLE, type Role } from "@/lib/roles";
 
 export type SessionUser = { id: string; name: string; email: string; role: Role };
 
-/** The logged-in user, or null. */
+/**
+ * The logged-in user, or null. The login cookie only proves WHO you are;
+ * name and email are read fresh from the database, so changes made on the
+ * account page show up right away. A deleted account counts as logged out.
+ */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const session = await getServerSession(authOptions);
-  return session?.user ?? null;
+  if (!session?.user?.id) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, name: true, email: true, role: true },
+  });
+  return user;
 }
 
 /**

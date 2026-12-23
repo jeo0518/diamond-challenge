@@ -54,6 +54,20 @@ openssl rand -base64 32
 
 Copy the output. This becomes `AUTH_SECRET`. It's different from the one in your local `.env`, and you never share it.
 
+## Step 2b: Set up email (Resend)
+
+Password reset links and order emails are sent with Resend (free tier).
+
+1. Sign up at **resend.com**.
+2. **API Keys → Create API Key** (sending access is enough). Copy it into your private note as `RESEND_API_KEY`.
+3. **Sender address:**
+   - **To send to anyone,** add and verify a domain you own under **Domains** (it gives you DNS records to add).
+     Then use an address on that domain, e.g. `GroupGrub <orders@your-domain.com>`.
+   - **Without a domain,** Resend's test sender `onboarding@resend.dev` usually only delivers to your own
+     Resend account's email. That's fine for trying it out, but not for real users.
+
+If emails don't arrive, check **Logs** in Resend's dashboard, and the Vercel function logs for lines starting with `[email]`.
+
 ## Step 3: Create the site on Vercel
 
 1. Go to **vercel.com** and sign up with GitHub.
@@ -72,6 +86,8 @@ Copy the output. This becomes `AUTH_SECRET`. It's different from the one in your
    | `DEFAULT_LAT` | latitude of your town center (e.g. `30.2672`) |
    | `DEFAULT_LNG` | longitude of your town center (e.g. `-97.7431`) |
    | `SHOW_SAMPLE_RESTAURANTS` | `false` |
+   | `RESEND_API_KEY` | from Step 2b (for password reset and order emails) |
+   | `EMAIL_FROM` | e.g. `GroupGrub <orders@your-domain.com>`, or `GroupGrub <onboarding@resend.dev>` while testing |
    | `ADMIN_EMAILS` | the email(s) allowed to approve restaurants, comma-separated, e.g. `advisor@school.org,you@gmail.com`. Use emails you'll sign up with as **customers**. |
 
 6. Click **Deploy**. The first build takes a few minutes. It also creates all the database tables on Neon.

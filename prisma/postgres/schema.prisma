@@ -55,6 +55,7 @@ model User {
   restaurants     Restaurant[] // only used by OWNER accounts
   organizedOrders GroupOrder[] // only used by CUSTOMER accounts
   statusChanges   OrderStatusEvent[]
+  resetTokens     PasswordResetToken[]
 }
 
 model Restaurant {
@@ -268,4 +269,18 @@ model OrderStatusEvent {
   createdAt       DateTime     @default(now())
 
   @@index([groupOrderId])
+}
+
+// "Forgot password" links (added). Only a HASH of the token is stored, so a
+// leaked database can't be used to reset passwords. Each link works once, for 1 hour.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique // sha256 of the token in the emailed link
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

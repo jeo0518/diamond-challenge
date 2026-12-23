@@ -106,6 +106,11 @@ export default function AuthForm({ mode, role }: Props) {
             className={input}
           />
           {isSignup && <span className="mt-1 block text-xs text-gray-500">At least 8 characters.</span>}
+          {!isSignup && (
+            <Link href="/forgot-password" className="mt-1 block text-right text-xs font-medium text-orange-700 hover:underline">
+              Forgot password?
+            </Link>
+          )}
         </label>
         {isSignup && (
           <label className="block">

@@ -11,6 +11,8 @@ const AUTH_PAGES = ["/login", "/signup", "/owner/login", "/owner/signup"];
 const CUSTOMER_PAGES = ["/restaurants", "/orders", "/group"];
 // Admin pages: any logged-in user may try; the page itself checks ADMIN_EMAILS (lib/admin.ts).
 const ADMIN_PAGES = ["/admin"];
+// Pages for any logged-in user (customer or owner).
+const ACCOUNT_PAGES = ["/account"];
 
 const startsWithAny = (path: string, prefixes: string[]) =>
   prefixes.some((p) => path === p || path.startsWith(p + "/"));
@@ -29,6 +31,11 @@ export async function middleware(request: NextRequest) {
   // Already logged in? Skip the login/sign-up pages.
   if (AUTH_PAGES.includes(pathname)) {
     return role ? goTo(HOME_FOR_ROLE[role]) : NextResponse.next();
+  }
+
+  // Account settings: any logged-in user.
+  if (startsWithAny(pathname, ACCOUNT_PAGES)) {
+    return role ? NextResponse.next() : goTo(LOGIN_FOR_ROLE.CUSTOMER, true);
   }
 
   // Admin area: must be logged in (which emails are admins is checked on the page).
@@ -61,5 +68,6 @@ export const config = {
     "/orders/:path*",
     "/group/:path*",
     "/admin/:path*",
+    "/account/:path*",
   ],
 };

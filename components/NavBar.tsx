@@ -61,7 +61,10 @@ export default async function NavBar() {
           <div className="flex items-center gap-2">
             {user ? (
               <>
-                <span className="hidden max-w-40 truncate text-sm text-gray-500 md:inline">{user.name}</span>
+                <Link href="/account" title="Account settings" className="max-w-40 truncate rounded-md px-2 py-1 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900">
+                  <span className="hidden md:inline">{user.name}</span>
+                  <span className="md:hidden">Account</span>
+                </Link>
                 <LogoutButton />
               </>
             ) : (

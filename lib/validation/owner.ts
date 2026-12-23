@@ -65,6 +65,23 @@ export const menuItemSchema = z.object({
 export const availabilitySchema = z.object({ isAvailable: z.boolean() });
 
 // ---------- 7.3 pricing ----------
+const hhmmOrNull = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Times must look like 17:00.").nullable();
+export const priceRuleSchema = z
+  .object({
+    name: z.string().trim().min(1, "Give each special price a name, like “Dinner rush”.").max(40),
+    daysOfWeek: z.string().regex(/^[0-6](,[0-6])*$/).nullable(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dates must look like 2026-11-26.").nullable(),
+    startTime: hhmmOrNull,
+    endTime: hhmmOrNull,
+    percentChange: z.number().int().min(-90, "At most 90% off.").max(200, "At most +200%.").refine((p) => p !== 0, "Use a change other than 0%."),
+  })
+  .superRefine((r, ctx) => {
+    const problem = (message: string) => ctx.addIssue({ code: "custom", message: `“${r.name}”: ${message}` });
+    if ((r.daysOfWeek == null) === (r.date == null)) problem("pick either days of the week or one date.");
+    if ((r.startTime == null) !== (r.endTime == null)) problem("give both a start and end time, or neither (all day).");
+    if (r.startTime && r.endTime && r.endTime <= r.startTime) problem("the end time must be after the start time.");
+  });
+
 export const pricingSchema = z.object({
   tiers: z
     .array(
@@ -77,6 +94,7 @@ export const pricingSchema = z.object({
     .refine((t) => new Set(t.map((x) => x.minQuantity)).size === t.length, "Two tiers have the same minimum."),
   serviceFee: optionalCents,
   deliveryFee: optionalCents,
+  priceRules: z.array(priceRuleSchema).max(20).default([]),
   overrides: z
     .array(
       z

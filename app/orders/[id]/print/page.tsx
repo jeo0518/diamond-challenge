@@ -21,7 +21,7 @@ export default async function PrintOrderPage({ params }: { params: Promise<{ id:
   const order = await prisma.groupOrder.findFirst({
     where: { id, organizerId: user.id },
     include: {
-      restaurant: { include: { discountTiers: true } },
+      restaurant: { include: { discountTiers: true, priceRules: true } },
       lines: { orderBy: [{ participantName: "asc" }, { createdAt: "asc" }], include: { menuItem: true } },
     },
   });
@@ -86,6 +86,7 @@ export default async function PrintOrderPage({ params }: { params: Promise<{ id:
               Items {formatCents(money.subtotal)}
               {money.discount ? ` − bulk discount ${formatCents(money.discount)}` : ""} + fees {formatCents(money.fees)} ={" "}
               <b>{formatCents(money.total)}</b>. Payment is made directly to the restaurant (e.g. at pickup).
+              {money.priceRuleLabel && ` Includes special price: ${money.priceRuleLabel}.`}
             </p>
           </>
         )}

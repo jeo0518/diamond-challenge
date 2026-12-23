@@ -103,6 +103,7 @@ model Restaurant {
   discountTiers BulkDiscountTier[]
   groupOrders   GroupOrder[]
   favoritedBy   Favorite[]
+  priceRules    PriceRule[]
 
   @@index([ownerId])
 }
@@ -218,10 +219,12 @@ model GroupOrder {
   status OrderStatus @default(COLLECTING)
 
   // Computed on the server at submit time, then frozen. All cents.
-  subtotalCents Int @default(0)
-  discountCents Int @default(0)
-  feesCents     Int @default(0)
-  totalCents    Int @default(0)
+  subtotalCents  Int     @default(0)
+  discountCents  Int     @default(0)
+  feesCents      Int     @default(0)
+  totalCents     Int     @default(0)
+  // (added) The special price used at submit, e.g. "Dinner rush +10%"; null if none.
+  priceRuleLabel String?
 
   ownerNote    String? // note from the restaurant, visible to the organizer
   rejectReason String?
@@ -312,4 +315,23 @@ model SavedAddress {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+// Special prices by day/time or date (added), e.g. "Dinner rush: Fri–Sat 5–9 PM +10%"
+// or "Thanksgiving: 2026-11-26 +20%". Applies to item prices (base or bulk), not
+// options or fees, based on the order's pickup time in APP_TIME_ZONE.
+// If several rules match, a date rule wins over weekly ones; ties go to the earliest rule.
+model PriceRule {
+  id            String     @id @default(cuid())
+  restaurantId  String
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name          String
+  daysOfWeek    String? // weekly rules: "5,6" (0 = Sunday); null for date rules
+  date          String? // date rules: "2026-11-26"; null for weekly rules
+  startTime     String? // "17:00"; null with endTime = all day
+  endTime       String? // "21:00" (the rule applies to pickups from start up to, not including, end)
+  percentChange Int // e.g. 10 = +10%, -15 = 15% off
+  sortOrder     Int        @default(0)
+
+  @@index([restaurantId])
 }

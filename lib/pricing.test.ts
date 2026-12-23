@@ -93,3 +93,25 @@ describe("calculatePrice", () => {
     expect(r).toMatchObject({ subtotal: 0, totalQty: 0, discount: 0, tier: null, total: 500 });
   });
 });
+
+describe("time/day special prices", () => {
+  it("changes item prices (base or bulk) but not options or fees, before the tier discount", () => {
+    const pizza = { basePrice: 1800, bulkPrice: 1400, bulkMinQty: 10 };
+    const r = calculatePrice(
+      [line("pizza", 10, { ...pizza, optionsDelta: 300 }), line("soda", 10, { basePrice: 200 })],
+      { ...rules, priceAdjustPercent: 10 },
+      "PICKUP",
+    );
+    expect(r.lines[0].itemPrice).toBe(1540); // bulk $14 +10%
+    expect(r.lines[0].lineUnit).toBe(1840); // + $3 option, unchanged
+    expect(r.lines[1].itemPrice).toBe(220); // soda $2 +10%
+    expect(r.subtotal).toBe(18400 + 2200);
+    expect(r.discount).toBe(110); // 5% tier on the sodas only ($22)
+    expect(r.fees).toBe(500); // fees unchanged
+  });
+
+  it("can be a discount, and rounds to the cent", () => {
+    const r = calculatePrice([line("a", 1, { basePrice: 999 })], { ...rules, priceAdjustPercent: -15 }, "PICKUP");
+    expect(r.lines[0].itemPrice).toBe(849); // 849.15 → 849
+  });
+});

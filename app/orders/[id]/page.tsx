@@ -25,7 +25,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const order = await prisma.groupOrder.findFirst({
     where: { id, organizerId: user.id }, // only the organizer's own orders
     include: {
-      restaurant: { include: { discountTiers: true } },
+      restaurant: { include: { discountTiers: true, priceRules: true } },
       lines: { orderBy: [{ participantName: "asc" }, { createdAt: "asc" }], include: { menuItem: true } },
       statusEvents: { orderBy: { createdAt: "asc" } },
     },
@@ -138,6 +138,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 <Row label="Subtotal" value={formatCents(order.subtotalCents)} />
                 <Row label="Bulk discount" value={order.discountCents ? `−${formatCents(order.discountCents)}` : "—"} />
                 <Row label="Fees" value={formatCents(order.feesCents)} />
+                {order.priceRuleLabel && <p className="text-xs text-amber-800">Includes special price: {order.priceRuleLabel}</p>}
                 <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-bold">
                   <dt>Total</dt>
                   <dd data-testid="order-total">{formatCents(order.totalCents)}</dd>

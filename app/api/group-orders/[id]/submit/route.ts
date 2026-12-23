@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   // Prices are calculated here from the database — never from numbers sent by the browser.
   const bulkRules = new Map(order.lines.map((l) => [l.menuItemId, l.menuItem]));
-  const price = priceGroupOrder(order.lines, bulkRules, restaurant, order.fulfillment);
+  const price = priceGroupOrder(order.lines, bulkRules, restaurant, order.fulfillment, order.scheduledFor);
 
   // Capacity: other active orders in the same slot (this order already holds one place).
   const dayRules = await prisma.timeSlotRule.findMany({
@@ -61,6 +61,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         discountCents: price.discount,
         feesCents: price.fees,
         totalCents: price.total,
+        priceRuleLabel: price.priceRuleLabel,
         submittedAt: new Date(),
         participantDeadline: order.participantDeadline > new Date() ? new Date() : undefined, // close collection
       }),

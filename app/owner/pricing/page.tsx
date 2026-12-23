@@ -11,13 +11,14 @@ export default async function OwnerPricingPage() {
   const { restaurant } = await requireOwnerPage();
   if (!restaurant) return <NeedsRestaurant title="Bulk pricing" />;
 
-  const [tiers, items] = await Promise.all([
+  const [tiers, items, priceRules] = await Promise.all([
     prisma.bulkDiscountTier.findMany({ where: { restaurantId: restaurant.id }, orderBy: { minQuantity: "asc" } }),
     prisma.menuItem.findMany({
       where: { restaurantId: restaurant.id, isDeleted: false, category: { isDeleted: false } },
       include: { category: true },
       orderBy: [{ category: { sortOrder: "asc" } }, { name: "asc" }],
     }),
+    prisma.priceRule.findMany({ where: { restaurantId: restaurant.id }, orderBy: { sortOrder: "asc" } }),
   ]);
 
   return (
@@ -31,6 +32,7 @@ export default async function OwnerPricingPage() {
         serviceFee={restaurant.serviceFee}
         deliveryFee={restaurant.deliveryFee}
         allowsDelivery={restaurant.allowsDelivery}
+        priceRules={priceRules.map((r) => ({ name: r.name, daysOfWeek: r.daysOfWeek, date: r.date, startTime: r.startTime, endTime: r.endTime, percentChange: r.percentChange }))}
         items={items.map((i) => ({
           id: i.id,
           name: i.name,

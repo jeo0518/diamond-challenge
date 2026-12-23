@@ -1,4 +1,5 @@
-// Group order pricing — implements spec Section 10 exactly.
+// Group order pricing — implements spec Section 10, plus one later addition:
+// a time/day special price (priceAdjustPercent) applied to each item's price first.
 // All amounts are integer CENTS. This runs on the server at submit time
 // (never trust prices from the browser) and in the owner's price preview.
 
@@ -17,6 +18,8 @@ export type PricingRules = {
   tiers: { minQuantity: number; discountPercent: number }[];
   serviceFee: number | null; // cents
   deliveryFee: number | null; // cents
+  /** Special price for the pickup time (lib/priceRules.ts), e.g. 10 = +10%. Changes item prices only. */
+  priceAdjustPercent?: number;
 };
 
 export type PricedLine = PricingLine & {
@@ -46,7 +49,8 @@ export function calculatePrice(lines: PricingLine[], rules: PricingRules, fulfil
   const priced: PricedLine[] = lines.map((line) => {
     const usedBulkPrice =
       line.bulkPrice != null && line.bulkMinQty != null && (qtyByItem.get(line.menuItemId) ?? 0) >= line.bulkMinQty;
-    const itemPrice = usedBulkPrice ? line.bulkPrice! : line.basePrice;
+    // Time/day special price (e.g. dinner rush +10%) changes the item price, base or bulk, not options.
+    const itemPrice = adjust(usedBulkPrice ? line.bulkPrice! : line.basePrice, rules.priceAdjustPercent ?? 0);
     const lineUnit = itemPrice + line.optionsDelta;
     return { ...line, itemPrice, lineUnit, lineTotal: lineUnit * line.quantity, usedBulkPrice };
   });
@@ -70,3 +74,6 @@ export function calculatePrice(lines: PricingLine[], rules: PricingRules, fulfil
 }
 
 const sum = (nums: number[]) => nums.reduce((a, b) => a + b, 0);
+
+/** 1800¢ with +10% → 1980¢ (rounded to the nearest cent). */
+export const adjust = (cents: number, percent: number) => (percent ? Math.round((cents * (100 + percent)) / 100) : cents);

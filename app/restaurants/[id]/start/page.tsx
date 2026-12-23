@@ -8,6 +8,7 @@ import { isVisibleToCustomers } from "@/lib/visibility";
 import { availableSlots } from "@/lib/groupOrders";
 import { formatClock, formatDay, formatLeadTime } from "@/lib/format";
 import { appTimeZone, toLocalDateTimeInput } from "@/lib/timezone";
+import { formatPercent, matchPriceRule } from "@/lib/priceRules";
 import SampleBadge from "@/components/SampleBadge";
 import StartGroupOrderForm from "@/components/group/StartGroupOrderForm";
 
@@ -42,13 +43,17 @@ export default async function StartGroupOrderPage({
 
   // Group slots by day for the dropdown. Times are formatted here (server time zone).
   const slots = await availableSlots(restaurant);
+  const priceRules = await prisma.priceRule.findMany({ where: { restaurantId: restaurant.id }, orderBy: { sortOrder: "asc" } });
   const slotsByDay: { day: string; slots: { iso: string; time: string; remaining: number; latestDeadline: string }[] }[] = [];
   for (const s of slots) {
     const day = formatDay(s.time);
     if (slotsByDay.at(-1)?.day !== day) slotsByDay.push({ day, slots: [] });
     slotsByDay.at(-1)!.slots.push({
       iso: s.time.toISOString(),
-      time: formatClock(s.time),
+      // Mark times with a special price, e.g. "5:00 PM (Dinner rush +10%)".
+      time: ((rule) => (rule ? `${formatClock(s.time)} (${rule.name} ${formatPercent(rule.percentChange)})` : formatClock(s.time)))(
+        matchPriceRule(priceRules, s.time),
+      ),
       remaining: s.remaining,
       latestDeadline: toLocalDateTimeInput(new Date(s.time.getTime() - restaurant.leadTimeHours * 3600_000)),
     });

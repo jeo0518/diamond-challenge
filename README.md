@@ -99,6 +99,19 @@ There are two separate account types with separate pages:
   - No email for "preparing" or "completed", to keep inboxes quiet. Participants have no accounts, so they get no email.
   - A failed email never blocks an order; it's only logged.
 
+## Special prices by day/time
+
+On **Pricing**, owners can add special prices:
+- **Weekly:** certain days, all day or between two times, e.g. "Dinner rush: Fri–Sat 5–9 PM +10%".
+- **One date:** e.g. "Thanksgiving: Nov 26 +20%".
+
+How they work:
+- The **pickup time** (in `APP_TIME_ZONE`) decides which one applies. A date rule beats a weekly rule.
+- It changes **item prices** (base or bulk), not options or fees, before the tier discount.
+- It's shown on the restaurant page, next to affected times when starting an order, on the participant page,
+  and in the organizer's total.
+- It's **locked in at submit** (`GroupOrder.priceRuleLabel`), so editing a rule later never changes a sent order.
+
 ## Saved addresses
 
 Customers save delivery addresses (up to 10) on the **Account** page. When starting a delivery order they can pick

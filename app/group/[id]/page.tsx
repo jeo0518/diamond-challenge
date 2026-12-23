@@ -45,7 +45,7 @@ export default async function GroupOrderPage({
 
   // Live price (the server prices it again when the order is submitted).
   const bulkRules = new Map(order.lines.map((l) => [l.menuItemId, l.menuItem]));
-  const price = priceGroupOrder(order.lines, bulkRules, restaurant, order.fulfillment);
+  const price = priceGroupOrder(order.lines, bulkRules, restaurant, order.fulfillment, order.scheduledFor);
   const pricedById = new Map(order.lines.map((l, i) => [l.id, price.lines[i]]));
 
   // Rule checks (the server checks again when Submit is pressed).
@@ -177,6 +177,9 @@ export default async function GroupOrderPage({
                 green
               />
               <Row label={order.fulfillment === "DELIVERY" ? "Service + delivery fees" : "Service fee"} value={formatCents(price.fees)} />
+              {price.priceRuleLabel && (
+                <p className="text-xs text-amber-800" data-testid="price-rule">Special price for this time: {price.priceRuleLabel} on item prices (included above).</p>
+              )}
               <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-bold">
                 <dt>Total</dt>
                 <dd data-testid="order-total">{formatCents(price.total)}</dd>

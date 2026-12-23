@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Card, Field, SaveButton, SaveStatus, centsToInput, inputClass, inputToCents, inputToNumber, useSave } from "@/components/owner/ui";
 import { calculatePrice, type Fulfillment } from "@/lib/pricing";
 import { formatCents } from "@/lib/format";
+import PriceRulesEditor, { fromRuleForm, toRuleForm, type RuleForm } from "@/components/owner/PriceRulesEditor";
+import { formatPercent, type PriceRuleData } from "@/lib/priceRules";
 
 type Item = { id: string; name: string; category: string; basePrice: number; bulkPrice: number | null; bulkMinQty: number | null };
 
@@ -13,6 +15,7 @@ type Props = {
   serviceFee: number | null;
   deliveryFee: number | null;
   allowsDelivery: boolean;
+  priceRules: PriceRuleData[];
   items: Item[];
 };
 
@@ -23,12 +26,15 @@ export default function PricingForm(props: Props) {
   const [overrides, setOverrides] = useState(
     Object.fromEntries(props.items.map((i) => [i.id, { price: centsToInput(i.bulkPrice), min: i.bulkMinQty?.toString() ?? "" }])),
   );
+  const [priceRules, setPriceRules] = useState<RuleForm[]>(props.priceRules.map(toRuleForm));
   const { save, state, setError } = useSave();
 
   // Preview inputs
   const [previewItem, setPreviewItem] = useState(props.items[0]?.id ?? "");
   const [previewQty, setPreviewQty] = useState("25");
   const [previewFulfillment, setPreviewFulfillment] = useState<Fulfillment>("PICKUP");
+  const [previewRule, setPreviewRule] = useState(""); // index of a special price to try, or "" for none
+  const previewPercent = previewRule === "" ? 0 : Number(priceRules[Number(previewRule)]?.percent) || 0;
 
   const updateTier = (i: number, patch: Partial<{ min: string; pct: string }>) =>
     setTiers(tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)));
@@ -65,6 +71,7 @@ export default function PricingForm(props: Props) {
             tiers: parsedTiers.filter((t) => t.minQuantity > 0 && t.discountPercent > 0),
             serviceFee: parsedService != null && !Number.isNaN(parsedService) ? parsedService : null,
             deliveryFee: parsedDelivery != null && !Number.isNaN(parsedDelivery) ? parsedDelivery : null,
+            priceAdjustPercent: previewPercent,
           },
           previewFulfillment,
         )
@@ -86,6 +93,7 @@ export default function PricingForm(props: Props) {
       serviceFee: parsedService,
       deliveryFee: parsedDelivery,
       overrides: parsedOverrides,
+      priceRules: priceRules.map(fromRuleForm),
     });
   }
 
@@ -132,6 +140,8 @@ export default function PricingForm(props: Props) {
             </Field>
           </div>
         </Card>
+
+        <PriceRulesEditor rules={priceRules} onChange={setPriceRules} />
 
         <Card title="Per-item bulk prices (optional)">
           <p className="text-sm text-gray-500">
@@ -199,6 +209,16 @@ export default function PricingForm(props: Props) {
                   </select>
                 </Field>
               </div>
+              {priceRules.length > 0 && (
+                <Field label="Special price">
+                  <select value={previewRule} onChange={(e) => setPreviewRule(e.target.value)} className={inputClass} aria-label="Preview special price">
+                    <option value="">None (regular prices)</option>
+                    {priceRules.map((r, i) => (
+                      <option key={i} value={i}>{r.name || "(unnamed)"} {Number(r.percent) ? formatPercent(Number(r.percent)) : ""}</option>
+                    ))}
+                  </select>
+                </Field>
+              )}
               {preview && (
                 <dl className="space-y-1 border-t border-gray-100 pt-3 text-sm" data-testid="preview">
                   <PreviewRow label={`${qty} × ${formatCents(preview.lines[0].itemPrice)}${preview.lines[0].usedBulkPrice ? " (bulk price)" : ""}`} value={formatCents(preview.subtotal)} />

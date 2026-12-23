@@ -11,6 +11,7 @@ import { isAdmin } from "@/lib/admin";
 import { DAY_NAMES, formatCents, formatDelta, formatLeadTime, formatMiles, formatTime } from "@/lib/format";
 import SampleBadge from "@/components/SampleBadge";
 import FavoriteButton from "@/components/FavoriteButton";
+import { describeWhen, formatPercent } from "@/lib/priceRules";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -37,6 +38,7 @@ async function loadRestaurant(id: string) {
         },
       },
       discountTiers: { orderBy: { minQuantity: "asc" } },
+      priceRules: { orderBy: { sortOrder: "asc" } },
       timeSlotRules: { orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }] },
     },
   });
@@ -201,6 +203,24 @@ export default async function RestaurantDetailPage({ params, searchParams }: { p
               </p>
             )}
           </div>
+
+          {restaurant.priceRules.length > 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm" data-testid="special-prices">
+              <h2 className="mb-2 font-bold">Special prices</h2>
+              <ul className="space-y-1 text-sm">
+                {restaurant.priceRules.map((r) => (
+                  <li key={r.id} className="flex justify-between gap-3">
+                    <span>
+                      <span className="font-medium">{r.name}</span>
+                      <span className="block text-xs text-gray-600">{describeWhen(r)}</span>
+                    </span>
+                    <span className={`shrink-0 font-semibold ${r.percentChange > 0 ? "text-amber-800" : "text-green-700"}`}>{formatPercent(r.percentChange)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-gray-600">Based on your pickup/delivery time. Changes item prices, not options or fees.</p>
+            </div>
+          )}
 
           <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
             <h2 className="mb-2 font-bold">Order rules</h2>

@@ -114,6 +114,7 @@ export default async function OwnerOrderPage({ params }: { params: Promise<{ id:
             <Row label="Subtotal" value={formatCents(order.subtotalCents)} />
             <Row label="Bulk discount" value={order.discountCents ? `−${formatCents(order.discountCents)}` : "—"} />
             <Row label="Fees" value={formatCents(order.feesCents)} />
+            {order.priceRuleLabel && <p className="text-xs text-amber-800">Includes special price: {order.priceRuleLabel}</p>}
             <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-bold">
               <dt>Total</dt>
               <dd>{formatCents(order.totalCents)}</dd>

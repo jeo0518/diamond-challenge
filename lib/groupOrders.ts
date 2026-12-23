@@ -125,7 +125,7 @@ export function loadOrganizerOrder(id: string, organizerId: string) {
   return prisma.groupOrder.findFirst({
     where: { id, organizerId },
     include: {
-      restaurant: { include: { discountTiers: true } },
+      restaurant: { include: { discountTiers: true, priceRules: true } },
       lines: { orderBy: [{ participantName: "asc" }, { createdAt: "asc" }], include: { menuItem: true } },
     },
   });

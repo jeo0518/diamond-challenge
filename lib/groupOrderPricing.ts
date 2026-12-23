@@ -1,6 +1,7 @@
 // Prices a whole group order from its saved lines, using lib/pricing.ts (spec Section 10).
 import { calculatePrice, type Fulfillment, type PriceBreakdown } from "@/lib/pricing";
 import { readOptions } from "@/lib/orderLines";
+import { formatPercent, matchPriceRule, type PriceRuleData } from "@/lib/priceRules";
 
 type Line = { menuItemId: string; quantity: number; unitPriceSnapshot: number; selectedOptionsSnapshot: unknown };
 type BulkRule = { bulkPrice: number | null; bulkMinQty: number | null };
@@ -8,7 +9,17 @@ type RestaurantPricing = {
   discountTiers: { minQuantity: number; discountPercent: number }[];
   serviceFee: number | null;
   deliveryFee: number | null;
+  priceRules?: PriceRuleData[];
 };
+
+export type GroupPrice = PriceBreakdown & {
+  /** The special price for this pickup time, if any (e.g. Dinner rush +10%). */
+  priceRule: PriceRuleData | null;
+  /** "Dinner rush +10%" or null */
+  priceRuleLabel: string | null;
+};
+
+export const priceRuleLabel = (r: PriceRuleData | null) => (r ? `${r.name} ${formatPercent(r.percentChange)}` : null);
 
 /**
  * Base prices and options come from each line's snapshot (what people saw when they ordered).
@@ -19,8 +30,10 @@ export function priceGroupOrder(
   bulkRules: Map<string, BulkRule>,
   restaurant: RestaurantPricing,
   fulfillment: Fulfillment,
-): PriceBreakdown {
-  return calculatePrice(
+  scheduledFor?: Date,
+): GroupPrice {
+  const priceRule = scheduledFor ? matchPriceRule(restaurant.priceRules ?? [], scheduledFor) : null;
+  const breakdown = calculatePrice(
     lines.map((l) => ({
       menuItemId: l.menuItemId,
       quantity: l.quantity,
@@ -29,9 +42,15 @@ export function priceGroupOrder(
       bulkPrice: bulkRules.get(l.menuItemId)?.bulkPrice ?? null,
       bulkMinQty: bulkRules.get(l.menuItemId)?.bulkMinQty ?? null,
     })),
-    { tiers: restaurant.discountTiers, serviceFee: restaurant.serviceFee, deliveryFee: restaurant.deliveryFee },
+    {
+      tiers: restaurant.discountTiers,
+      serviceFee: restaurant.serviceFee,
+      deliveryFee: restaurant.deliveryFee,
+      priceAdjustPercent: priceRule?.percentChange ?? 0,
+    },
     fulfillment,
   );
+  return { ...breakdown, priceRule, priceRuleLabel: priceRuleLabel(priceRule) };
 }
 
 /**
@@ -41,6 +60,8 @@ export function priceGroupOrder(
 export function orderMoney(order: {
   status: string;
   submittedAt: Date | null;
+  scheduledFor: Date;
+  priceRuleLabel: string | null;
   fulfillment: Fulfillment;
   subtotalCents: number;
   discountCents: number;
@@ -53,7 +74,7 @@ export function orderMoney(order: {
   restaurant: Parameters<typeof priceGroupOrder>[2];
 }) {
   const bulkRules = new Map(order.lines.map((l) => [l.menuItemId, l.menuItem]));
-  const live = priceGroupOrder(order.lines, bulkRules, order.restaurant, order.fulfillment);
+  const live = priceGroupOrder(order.lines, bulkRules, order.restaurant, order.fulfillment, order.scheduledFor);
   const perPerson = new Map<string, number>();
   order.lines.forEach((l, i) => perPerson.set(l.participantName, (perPerson.get(l.participantName) ?? 0) + live.lines[i].lineTotal));
 
@@ -66,5 +87,6 @@ export function orderMoney(order: {
     total: frozen ? order.totalCents : live.total,
     totalQty: live.totalQty,
     perPerson,
+    priceRuleLabel: frozen ? order.priceRuleLabel : live.priceRuleLabel,
   };
 }

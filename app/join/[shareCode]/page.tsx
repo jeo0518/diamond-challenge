@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/session";
 import { loadOrderableMenu, toPickerMenu } from "@/lib/groupOrders";
 import { formatDateTime } from "@/lib/format";
 import { STATUS_LABELS } from "@/lib/orderStatus";
+import { formatPercent, matchPriceRule } from "@/lib/priceRules";
 import SampleBadge from "@/components/SampleBadge";
 import ParticipantView from "@/components/group/ParticipantView";
 
@@ -16,7 +17,7 @@ export default async function JoinPage({ params }: { params: Promise<{ shareCode
   const { shareCode } = await params;
   const order = await prisma.groupOrder.findUnique({
     where: { shareCode },
-    include: { restaurant: true, organizer: { select: { id: true, name: true } } },
+    include: { restaurant: { include: { priceRules: true } }, organizer: { select: { id: true, name: true } } },
   });
   if (!order) notFound();
 
@@ -25,6 +26,7 @@ export default async function JoinPage({ params }: { params: Promise<{ shareCode
   const isOpen = order.status === "COLLECTING" && order.participantDeadline > new Date();
   const menu = isOpen ? toPickerMenu(await loadOrderableMenu(order.restaurantId)) : [];
   const organizerFirstName = order.organizer.name.split(" ")[0];
+  const priceRule = order.status === "COLLECTING" ? matchPriceRule(order.restaurant.priceRules, order.scheduledFor) : null;
 
   return (
     <div className="space-y-5">
@@ -43,6 +45,11 @@ export default async function JoinPage({ params }: { params: Promise<{ shareCode
             {order.status === "COLLECTING"
               ? `Adding items is closed. Ask ${organizerFirstName} if you need a change.`
               : `This order is no longer collecting items (${STATUS_LABELS[order.status]}).`}
+          </p>
+        )}
+        {priceRule && (
+          <p className="text-sm text-amber-800" data-testid="join-price-rule">
+            Special price for this time: <b>{priceRule.name} {formatPercent(priceRule.percentChange)}</b> on item prices. The menu shows regular prices.
           </p>
         )}
         {isOrganizer && (

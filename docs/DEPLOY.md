@@ -166,11 +166,14 @@ Follow "Asking restaurants" and "How they join" in the README. Sit with the owne
 Skip this and every restaurant stays "pay at pickup". **Use test mode first.** Nothing real is charged.
 
 1. An **adult or your organization** creates a Stripe account at **stripe.com** (it's the platform account for the whole site).
-2. In the Stripe dashboard, turn on **Connect** (choose the **Express** account type for restaurants).
+2. In the Stripe dashboard (left menu **More → Connect**), click **Get started** and choose a **platform/marketplace**,
+   **Express** accounts, and **Stripe-hosted onboarding**. The app creates restaurant accounts with Stripe's
+   **Accounts v2** API, which Stripe requires for new platforms, so you don't need "Accounts v1 support".
 3. Make sure **Test mode** is on. Under **Developers → API keys**, copy the **Secret key** (`sk_test_…`).
 4. Under **Developers → Webhooks**, add an endpoint:
    - **URL:** `https://<your-site>/api/stripe/webhook`
-   - **Events:** `checkout.session.completed`, `checkout.session.expired`, `account.updated`
+   - **Events:** `checkout.session.completed`, `checkout.session.expired`
+     (A restaurant's sign-up status is re-checked whenever its owner opens the **Payments** page.)
    - Copy its **Signing secret** (`whsec_…`).
 5. In Vercel → **Environment Variables**, add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, then **Redeploy**.
 6. **Try it:**
@@ -180,10 +183,11 @@ Skip this and every restaurant stays "pay at pickup". **Use test mode first.** N
      (any future date, any CVC).
    - As the owner: **Accept**. The payment shows as captured in Stripe's dashboard.
 
-**Fees: decide this before going live.** With this setup the charge is created by the site's Stripe account and
-the money is sent on to the restaurant, so Stripe normally bills its **card processing fees to the site's account**,
-not the restaurant's. Check Stripe's current Connect pricing, and decide whether to absorb that or change the setup
-(for example, a small platform fee) before taking real money.
+**Fees: decide this before going live.** Charges are "destination charges": made on behalf of the restaurant, with
+the money sent to it. For these, Stripe bills its **card processing fees to the site's (platform's) Stripe account**,
+not the restaurant's. That's stated in Stripe's own API documentation. Decide whether to absorb that or add a small
+platform fee before taking real money. Disputes and negative balances are covered by Stripe ("losses collector: Stripe"),
+which Stripe requires for new platforms.
 
 **Going live** means switching to live keys (`sk_live_…`) and a live webhook, and following Stripe's
 requirements for your organization. Card holds only last about a week, so restaurants should accept orders soon after they come in.

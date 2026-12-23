@@ -104,8 +104,10 @@ There are two separate account types with separate pages:
 Off unless the site has Stripe keys (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`); then each restaurant
 chooses on its **Payments** page. Without them, everything is pay-at-pickup as before.
 
-1. **Connect:** the owner clicks **Connect with Stripe** and fills in Stripe's own sign-up form
-   (Stripe Connect Express). Money goes to the restaurant's Stripe account; GroupGrub never holds it.
+1. **Connect:** the owner clicks **Connect with Stripe** and fills in Stripe's own sign-up form.
+   The restaurant's account is created with Stripe's **Accounts v2** API (Express dashboard). The restaurant
+   is the **merchant of record** (its name is on the card statement), Stripe covers disputes, and the money
+   goes to the restaurant's Stripe account. GroupGrub never holds it.
 2. **Organizer pays the whole order:** **Pay & Submit** opens Stripe Checkout. The card is **held**, not charged.
    The order is locked while paying. Cancelling the payment unlocks it.
 3. **Restaurant accepts:** the card is **charged**. If charging fails (holds expire after about a week),

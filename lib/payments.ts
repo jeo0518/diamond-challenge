@@ -1,6 +1,7 @@
 // Online card payments with Stripe Connect. The organizer pays the whole order:
-//   1. Submit → Stripe Checkout. The card is AUTHORIZED (held), not charged, and the
-//      money is set to go to the restaurant's own Stripe account (GroupGrub never holds it).
+//   1. Submit → Stripe Checkout. The card is AUTHORIZED (held), not charged. The charge is
+//      made on behalf of the restaurant (its name on the card statement) and the money goes
+//      to the restaurant's own Stripe account (GroupGrub never holds it).
 //   2. Restaurant accepts → the hold is CAPTURED (charged).
 //   3. Restaurant rejects, or organizer cancels before acceptance → the hold is RELEASED.
 // Restaurants that haven't connected Stripe (or turned it off) stay "pay at pickup".
@@ -56,7 +57,8 @@ export async function startCheckout(
     ],
     payment_intent_data: {
       capture_method: "manual", // hold now, charge when the restaurant accepts
-      transfer_data: { destination: order.restaurant.stripeAccountId! },
+      on_behalf_of: order.restaurant.stripeAccountId!, // the restaurant is the seller (merchant of record)
+      transfer_data: { destination: order.restaurant.stripeAccountId! }, // and receives the money
       metadata: { orderId: order.id },
     },
     metadata: { orderId: order.id },

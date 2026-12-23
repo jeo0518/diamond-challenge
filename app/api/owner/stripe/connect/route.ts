@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireOwnerApi } from "@/lib/owner";
 import { getStripe } from "@/lib/stripe";
 import { siteUrl } from "@/lib/siteUrl";
+import { createRestaurantAccount, onboardingLink } from "@/lib/stripeAccounts";
 
 export async function POST(request: Request) {
   const auth = await requireOwnerApi();
@@ -15,25 +16,10 @@ export async function POST(request: Request) {
   try {
     let accountId = auth.restaurant.stripeAccountId;
     if (!accountId) {
-      const account = await stripe.accounts.create({
-        type: "express",
-        country: "US",
-        email: auth.user.email,
-        business_profile: { name: auth.restaurant.name },
-        capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-        metadata: { restaurantId: auth.restaurant.id },
-      });
-      accountId = account.id;
+      accountId = await createRestaurantAccount(stripe, { email: auth.user.email, name: auth.restaurant.name, restaurantId: auth.restaurant.id });
       await prisma.restaurant.update({ where: { id: auth.restaurant.id }, data: { stripeAccountId: accountId } });
     }
-    const base = siteUrl(request);
-    const link = await stripe.accountLinks.create({
-      account: accountId,
-      type: "account_onboarding",
-      refresh_url: `${base}/owner/payments?refresh=1`,
-      return_url: `${base}/owner/payments?return=1`,
-    });
-    return NextResponse.json({ url: link.url });
+    return NextResponse.json({ url: await onboardingLink(stripe, accountId, siteUrl(request)) });
   } catch (e) {
     const err = e as Error & { type?: string };
     console.error("[payments] Connect failed:", err.message);

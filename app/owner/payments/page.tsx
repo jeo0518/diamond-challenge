@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { requireOwnerPage } from "@/lib/owner";
 import { getStripe } from "@/lib/stripe";
+import { accountReadiness } from "@/lib/stripeAccounts";
 import NeedsRestaurant from "@/components/owner/NeedsRestaurant";
 import SampleBadge from "@/components/SampleBadge";
 import { Card } from "@/components/owner/ui";
@@ -20,9 +21,9 @@ export default async function OwnerPaymentsPage() {
   let detailsSubmitted = false;
   if (stripe && restaurant.stripeAccountId) {
     try {
-      const account = await stripe.accounts.retrieve(restaurant.stripeAccountId);
-      chargesEnabled = Boolean(account.charges_enabled);
-      detailsSubmitted = Boolean(account.details_submitted);
+      const ready = await accountReadiness(stripe, restaurant.stripeAccountId);
+      chargesEnabled = ready.canReceive;
+      detailsSubmitted = !ready.needsInfo;
       if (chargesEnabled !== restaurant.stripeChargesEnabled) {
         await prisma.restaurant.update({ where: { id: restaurant.id }, data: { stripeChargesEnabled: chargesEnabled } });
       }

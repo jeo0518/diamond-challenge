@@ -92,7 +92,7 @@ model Restaurant {
 
   // Online payments (added). The restaurant's own Stripe Connect account receives the money.
   stripeAccountId      String? @unique
-  stripeChargesEnabled Boolean @default(false) // Stripe says the account can take card payments
+  stripeChargesEnabled Boolean @default(false) // Stripe says it can take card payments AND receive the money
   acceptsOnlinePayment Boolean @default(false) // owner turned online payment on
 
   // Group order rules (spec 7.4)

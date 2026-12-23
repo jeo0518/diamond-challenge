@@ -26,6 +26,7 @@ export async function POST(request: Request) {
     const order = await prisma.groupOrder.findUnique({ where: { stripeCheckoutSessionId: (event.data.object as Stripe.Checkout.Session).id } });
     if (order) await cancelCheckout(order);
   } else if (event.type === "account.updated") {
+    // (v1 accounts only. Accounts v2 restaurants are re-checked whenever the owner opens the Payments page.)
     const account = event.data.object as Stripe.Account;
     await prisma.restaurant.updateMany({ where: { stripeAccountId: account.id }, data: { stripeChargesEnabled: Boolean(account.charges_enabled) } });
   }

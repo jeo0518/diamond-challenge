@@ -48,6 +48,12 @@ describe("searchRestaurants", () => {
     expect(searchRestaurants(list, center, { showSamples: true, cuisine: "Mexican" }).map((r) => r.id)).toEqual(["mid"]);
   });
 
+  it("filters out restaurants whose people cap is too small", () => {
+    const capped = [make("cap", 0.01, { maxParticipants: 30 }), make("open", 0.02)];
+    expect(searchRestaurants(capped, center, { showSamples: true, groupSize: 40 }).map((r) => r.id)).toEqual(["open"]);
+    expect(searchRestaurants(capped, center, { showSamples: true, groupSize: 30 }).map((r) => r.id)).toEqual(["cap", "open"]);
+  });
+
   it("filters by group size using min and max order size", () => {
     // 40 people: "small" (max 30) can't take it.
     const big = searchRestaurants(list, center, { showSamples: true, groupSize: 40 }).map((r) => r.id);

@@ -118,7 +118,7 @@ New restaurants are **hidden from customers until an admin approves them**, so n
 | `/owner/restaurant` | Profile: name, cuisine, address, map coordinates, phone, hours, photo URL. A new owner starts here. |
 | `/owner/menu` | Categories and items, available on/off, option groups (e.g. Size: required, pick 1). |
 | `/owner/pricing` | Bulk discount tiers, service/delivery fees, per-item bulk prices, live price preview. |
-| `/owner/settings` | Accepting orders on/off, min/max size, lead time, pickup/delivery, time slots, notes. |
+| `/owner/settings` | Accepting orders on/off, min/max size (items), max people per order, lead time, pickup/delivery, time slots, notes. |
 
 Deleting a menu item or category only hides it (soft delete), so past orders never change.
 

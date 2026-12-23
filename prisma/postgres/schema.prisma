@@ -84,6 +84,7 @@ model Restaurant {
   acceptsGroupOrders  Boolean @default(true)
   minGroupSize        Int     @default(10) // in items
   maxGroupSize        Int? // in items; null = no limit
+  maxParticipants     Int? // (added) max different people per group order; null = no limit
   leadTimeHours       Int     @default(24)
   allowsPickup        Boolean @default(true)
   allowsDelivery      Boolean @default(false)

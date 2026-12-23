@@ -9,6 +9,8 @@ const ok: SubmitCheckInput = {
   totalQty: 20,
   minGroupSize: 10,
   maxGroupSize: 100,
+  peopleCount: 5,
+  maxParticipants: null,
   scheduledFor: new Date(2026, 10, 13, 16, 0), // 55 hours later
   leadTimeHours: 24,
   now,
@@ -24,6 +26,11 @@ describe("submitProblems", () => {
     expect(submitProblems({ ...ok, totalQty: 10 })).toEqual([]);
     expect(submitProblems({ ...ok, totalQty: 101 })[0]).toContain("at most 100");
     expect(submitProblems({ ...ok, totalQty: 500, maxGroupSize: null })).toEqual([]);
+  });
+
+  it("checks the cap on number of people", () => {
+    expect(submitProblems({ ...ok, maxParticipants: 5 })).toEqual([]);
+    expect(submitProblems({ ...ok, maxParticipants: 4 })[0]).toContain("at most 4 people");
   });
 
   it("checks the lead time is still respected", () => {

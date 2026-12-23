@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/session";
 import { loadOrderableMenu, loadOrganizerOrder, toPickerMenu, countOrdersInSlot } from "@/lib/groupOrders";
 import { priceGroupOrder } from "@/lib/groupOrderPricing";
 import { submitProblems } from "@/lib/submitChecks";
+import { countPeople } from "@/lib/participants";
 import { describeOptions, readOptions } from "@/lib/orderLines";
 import { formatCents, formatDateTime } from "@/lib/format";
 import { STATUS_COLORS, STATUS_LABELS } from "@/lib/orderStatus";
@@ -57,6 +58,8 @@ export default async function GroupOrderPage({
     totalQty: price.totalQty,
     minGroupSize: restaurant.minGroupSize,
     maxGroupSize: restaurant.maxGroupSize,
+    peopleCount: countPeople(order.lines),
+    maxParticipants: restaurant.maxParticipants,
     scheduledFor: order.scheduledFor,
     leadTimeHours: restaurant.leadTimeHours,
     now,
@@ -117,7 +120,11 @@ export default async function GroupOrderPage({
         {/* Who ordered what */}
         <section className="space-y-3">
           <h2 className="text-lg font-bold">
-            Who ordered what <span className="font-normal text-gray-500">({byPerson.size} {byPerson.size === 1 ? "person" : "people"})</span>
+            Who ordered what{" "}
+            <span className="font-normal text-gray-500">
+              ({byPerson.size} {byPerson.size === 1 ? "person" : "people"}
+              {restaurant.maxParticipants != null && ` of max ${restaurant.maxParticipants}`})
+            </span>
           </h2>
           {order.lines.length === 0 && (
             <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">

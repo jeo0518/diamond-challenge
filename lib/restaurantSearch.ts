@@ -13,6 +13,7 @@ export type SearchableRestaurant = {
   acceptsGroupOrders: boolean;
   minGroupSize: number;
   maxGroupSize: number | null;
+  maxParticipants?: number | null;
 };
 
 export type SearchFilters = {
@@ -40,7 +41,9 @@ export function searchRestaurants<R extends SearchableRestaurant>(
     .filter(
       (r) =>
         !filters.groupSize ||
-        (r.minGroupSize <= filters.groupSize && (r.maxGroupSize == null || r.maxGroupSize >= filters.groupSize)),
+        (r.minGroupSize <= filters.groupSize &&
+          (r.maxGroupSize == null || r.maxGroupSize >= filters.groupSize) &&
+          (r.maxParticipants == null || r.maxParticipants >= filters.groupSize)),
     )
     .map((r) => ({ ...r, distanceMiles: haversineMiles(center, r) }))
     .filter((r) => filters.maxMiles == null || r.distanceMiles <= filters.maxMiles)

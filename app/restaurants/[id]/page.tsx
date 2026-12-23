@@ -201,6 +201,7 @@ export default async function RestaurantDetailPage({ params, searchParams }: { p
                 {restaurant.minGroupSize}
                 {restaurant.maxGroupSize ? `–${restaurant.maxGroupSize}` : "+"} items
               </Row>
+              {restaurant.maxParticipants != null && <Row label="Max people">{restaurant.maxParticipants} per order</Row>}
               <Row label="Order ahead">{formatLeadTime(restaurant.leadTimeHours)}</Row>
               <Row label="Pickup">{restaurant.allowsPickup ? "Yes" : "No"}</Row>
               <Row label="Delivery">

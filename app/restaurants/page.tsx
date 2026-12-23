@@ -65,7 +65,7 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
     where: customerVisibleWhere(), // approved restaurants only (and samples only if shown)
     select: {
       id: true, name: true, cuisine: true, lat: true, lng: true, isSample: true,
-      acceptsGroupOrders: true, minGroupSize: true, maxGroupSize: true,
+      acceptsGroupOrders: true, minGroupSize: true, maxGroupSize: true, maxParticipants: true,
       leadTimeHours: true, allowsPickup: true, allowsDelivery: true,
     },
   });

@@ -56,7 +56,8 @@ export default async function StartGroupOrderPage({
         <h1 className="text-2xl font-bold">{source ? "Reorder" : "Start a group order"}</h1>
         <p className="text-gray-600">
           at <b>{restaurant.name}</b> · {restaurant.minGroupSize}
-          {restaurant.maxGroupSize ? `–${restaurant.maxGroupSize}` : "+"} items · order {formatLeadTime(restaurant.leadTimeHours)} ahead
+          {restaurant.maxGroupSize ? `–${restaurant.maxGroupSize}` : "+"} items
+          {restaurant.maxParticipants != null && ` · up to ${restaurant.maxParticipants} people`} · order {formatLeadTime(restaurant.leadTimeHours)} ahead
         </p>
       </div>
       {source && (

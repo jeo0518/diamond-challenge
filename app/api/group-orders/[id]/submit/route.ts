@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { changeStatus, countOrdersInSlot, loadOrganizerOrder } from "@/lib/groupOrders";
 import { priceGroupOrder } from "@/lib/groupOrderPricing";
 import { submitProblems } from "@/lib/submitChecks";
+import { countPeople } from "@/lib/participants";
 import { isSlotTime } from "@/lib/timeSlots";
 import { isVisibleToCustomers } from "@/lib/visibility";
 import { wallClock } from "@/lib/timezone";
@@ -39,6 +40,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     totalQty: price.totalQty,
     minGroupSize: restaurant.minGroupSize,
     maxGroupSize: restaurant.maxGroupSize,
+    peopleCount: countPeople(order.lines),
+    maxParticipants: restaurant.maxParticipants,
     scheduledFor: order.scheduledFor,
     leadTimeHours: restaurant.leadTimeHours,
     now: new Date(),

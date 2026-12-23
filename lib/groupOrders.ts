@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { ACTIVE_STATUSES, canTransition } from "@/lib/orderStatus";
 import { listSlots } from "@/lib/timeSlots";
 import { buildLineSnapshot } from "@/lib/orderLines";
+import { canJoin, peopleLabel } from "@/lib/participants";
 import type { z } from "zod";
 import type { addLineSchema } from "@/lib/validation/groupOrder";
 
@@ -88,6 +89,17 @@ export async function addOrderLine(
 
   const result = buildLineSnapshot(item, input.optionIds);
   if (!result.ok) return { ok: false, error: result.error, status: 400 };
+
+  // The restaurant's cap on how many different people can be in one group order.
+  const restaurant = await prisma.restaurant.findUnique({ where: { id: order.restaurantId }, select: { maxParticipants: true } });
+  const existing = await prisma.orderLine.findMany({ where: { groupOrderId: order.id }, select: { participantName: true } });
+  if (!canJoin(existing, input.participantName, restaurant?.maxParticipants ?? null)) {
+    return {
+      ok: false,
+      error: `This group order is full: the restaurant takes at most ${peopleLabel(restaurant!.maxParticipants!)} per order. Ask your organizer to add your food under an existing name.`,
+      status: 409,
+    };
+  }
 
   const line = await prisma.orderLine.create({
     data: {

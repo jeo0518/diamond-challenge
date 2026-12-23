@@ -98,6 +98,7 @@ export const settingsSchema = z
     acceptsGroupOrders: z.boolean(),
     minGroupSize: z.number().int().min(1).max(10_000),
     maxGroupSize: z.number().int().min(1).max(10_000).nullable(),
+    maxParticipants: z.number().int().min(1).max(10_000).nullable(),
     leadTimeHours: z.number().int().min(0).max(24 * 30),
     allowsPickup: z.boolean(),
     allowsDelivery: z.boolean(),

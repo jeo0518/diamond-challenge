@@ -27,6 +27,7 @@ export default async function OwnerSettingsPage() {
           acceptsGroupOrders: restaurant.acceptsGroupOrders,
           minGroupSize: restaurant.minGroupSize,
           maxGroupSize: restaurant.maxGroupSize,
+          maxParticipants: restaurant.maxParticipants,
           leadTimeHours: restaurant.leadTimeHours,
           allowsPickup: restaurant.allowsPickup,
           allowsDelivery: restaurant.allowsDelivery,

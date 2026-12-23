@@ -1,5 +1,6 @@
 // Everything that must be true before a group order can be sent to the restaurant (spec 6.2 step 5).
 // Returns a list of problems in plain English; an empty list means "OK to submit".
+import { peopleLabel } from "@/lib/participants";
 
 export type SubmitCheckInput = {
   status: string;
@@ -8,6 +9,8 @@ export type SubmitCheckInput = {
   totalQty: number;
   minGroupSize: number;
   maxGroupSize: number | null;
+  peopleCount: number;
+  maxParticipants: number | null;
   scheduledFor: Date;
   leadTimeHours: number;
   now: Date;
@@ -26,6 +29,9 @@ export function submitProblems(input: SubmitCheckInput): string[] {
   }
   if (input.maxGroupSize != null && input.totalQty > input.maxGroupSize) {
     problems.push(`The restaurant takes at most ${input.maxGroupSize} items. You have ${input.totalQty}.`);
+  }
+  if (input.maxParticipants != null && input.peopleCount > input.maxParticipants) {
+    problems.push(`The restaurant takes at most ${peopleLabel(input.maxParticipants)} per order. You have ${input.peopleCount}.`);
   }
   const hoursAhead = (input.scheduledFor.getTime() - input.now.getTime()) / (60 * 60 * 1000);
   if (hoursAhead < input.leadTimeHours) {

@@ -10,6 +10,7 @@ export type SettingsValues = {
   acceptsGroupOrders: boolean;
   minGroupSize: number;
   maxGroupSize: number | null;
+  maxParticipants: number | null;
   leadTimeHours: number;
   allowsPickup: boolean;
   allowsDelivery: boolean;
@@ -31,6 +32,7 @@ export default function SettingsForm({ initial }: { initial: SettingsValues }) {
   const [accepts, setAccepts] = useState(initial.acceptsGroupOrders);
   const [minSize, setMinSize] = useState(String(initial.minGroupSize));
   const [maxSize, setMaxSize] = useState(initial.maxGroupSize?.toString() ?? "");
+  const [maxPeople, setMaxPeople] = useState(initial.maxParticipants?.toString() ?? "");
   const [leadTime, setLeadTime] = useState(String(initial.leadTimeHours));
   const [pickup, setPickup] = useState(initial.allowsPickup);
   const [delivery, setDelivery] = useState(initial.allowsDelivery);
@@ -51,12 +53,15 @@ export default function SettingsForm({ initial }: { initial: SettingsValues }) {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const maxGroupSize = inputToNumber(maxSize);
+    const maxParticipants = inputToNumber(maxPeople);
+    if (Number.isNaN(maxParticipants)) return setError("Check the number fields.");
     const deliveryRadiusMiles = inputToNumber(radius);
     if (Number.isNaN(maxGroupSize) || Number.isNaN(deliveryRadiusMiles)) return setError("Check the number fields.");
     await save("/api/owner/settings", "PUT", {
       acceptsGroupOrders: accepts,
       minGroupSize: Number(minSize),
       maxGroupSize,
+      maxParticipants,
       leadTimeHours: Number(leadTime),
       allowsPickup: pickup,
       allowsDelivery: delivery,
@@ -79,12 +84,15 @@ export default function SettingsForm({ initial }: { initial: SettingsValues }) {
       <Card title="Group orders">
         <Toggle checked={accepts} onChange={setAccepts} label="Accepting group orders" />
         {!accepts && <p className="text-sm text-amber-700">You&apos;re hidden from search and customers can&apos;t start new group orders.</p>}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Minimum order (items)">
             <input value={minSize} onChange={(e) => setMinSize(e.target.value)} type="number" min={1} required className={inputClass} />
           </Field>
           <Field label="Maximum order (items)" hint="Leave blank for no limit.">
             <input value={maxSize} onChange={(e) => setMaxSize(e.target.value)} type="number" min={1} className={inputClass} />
+          </Field>
+          <Field label="Max people per order" hint="Different names in one group order. Blank = no limit.">
+            <input value={maxPeople} onChange={(e) => setMaxPeople(e.target.value)} type="number" min={1} className={inputClass} />
           </Field>
           <Field label="Lead time (hours)" hint="How far ahead orders must be placed.">
             <input value={leadTime} onChange={(e) => setLeadTime(e.target.value)} type="number" min={0} required className={inputClass} />

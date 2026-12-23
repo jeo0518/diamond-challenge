@@ -10,6 +10,7 @@ type Props = {
     isSample: boolean;
     minGroupSize: number;
     maxGroupSize: number | null;
+    maxParticipants?: number | null;
     leadTimeHours: number;
     allowsPickup: boolean;
     allowsDelivery: boolean;
@@ -40,6 +41,7 @@ export default function RestaurantCard({ restaurant: r, href }: Props) {
         <dd>
           {r.minGroupSize}
           {r.maxGroupSize ? `–${r.maxGroupSize}` : "+"} items
+          {r.maxParticipants != null && `, ≤${r.maxParticipants} people`}
         </dd>
         <dt className="text-gray-500">Order ahead</dt>
         <dd>{formatLeadTime(r.leadTimeHours)}</dd>

@@ -35,7 +35,16 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ url: link.url });
   } catch (e) {
-    console.error("[payments] Connect failed:", (e as Error).message);
+    const err = e as Error & { type?: string };
+    console.error("[payments] Connect failed:", err.message);
+    // Stripe answered but refused (e.g. the site's Stripe account hasn't turned on Connect):
+    // that's a site setup problem, not something the owner can fix by retrying.
+    if (err.type && err.type !== "StripeConnectionError") {
+      return NextResponse.json(
+        { error: "Online payments aren't fully set up on this site yet. Please tell the site's team (details are in the server log)." },
+        { status: 503 },
+      );
+    }
     return NextResponse.json({ error: "Couldn't reach Stripe. Please try again in a minute." }, { status: 502 });
   }
 }

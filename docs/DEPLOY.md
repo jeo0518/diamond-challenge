@@ -151,6 +151,7 @@ Follow "Asking restaurants" and "How they join" in the README. Sit with the owne
 
 | Problem | What to check |
 |---|---|
+| Owners see "Online payments aren't fully set up on this site yet" | Look in Vercel's function logs for `[payments] Connect failed`. The usual cause: **Connect isn't turned on** in the site's Stripe account (Stripe dashboard → Connect → Get started, in test mode too). |
 | `the URL must start with the protocol file:` | The site was built for SQLite. Check `DATABASE_URL` in Vercel starts with `postgresql://`, then **Redeploy** with **"Use existing Build Cache" unchecked**. In the build log, look for `Database: Postgres (live site)`. (On your Mac, `.env` must keep `DATABASE_URL="file:./dev.db"`.) |
 | Build fails with `Environment variable not found: DIRECT_URL` (or `DATABASE_URL`) | Add the variable in Vercel → Settings → Environment Variables, then redeploy. |
 | Build fails with `P1001: Can't reach database server` | Wrong or incomplete connection string. Copy it from Neon again; keep any `?sslmode=require`. |

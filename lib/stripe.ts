@@ -13,7 +13,12 @@ export function getStripe(): Stripe | null {
   if (!key) return null;
   if (client) return client;
 
-  const config: Stripe.StripeConfig = { appInfo: { name: "GroupGrub" } };
+  const config: Stripe.StripeConfig = {
+    appInfo: { name: "GroupGrub" },
+    // Use the standard fetch() for requests (built into Node 18+ and Vercel). It also works
+    // behind proxies that set NODE_USE_ENV_PROXY=1, unlike Node's older http module.
+    httpClient: Stripe.createFetchHttpClient(),
+  };
   // TESTING ONLY: send Stripe calls to a local stand-in instead of api.stripe.com.
   // Never set this on the live site; it's refused with live keys.
   const base = process.env.STRIPE_API_BASE?.trim();

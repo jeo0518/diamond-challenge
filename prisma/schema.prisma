@@ -25,6 +25,14 @@ enum Fulfillment {
 }
 
 // Allowed moves between statuses live in lib/orderStatus.ts.
+// (added) Online card payment for a group order. null = pay at pickup (no online payment).
+enum PaymentStatus {
+  PENDING // organizer is on Stripe's checkout page; the order is locked
+  AUTHORIZED // card is held; charged when the restaurant accepts
+  PAID // charged (restaurant accepted)
+  RELEASED // hold released (rejected or cancelled before accepting)
+}
+
 enum OrderStatus {
   COLLECTING
   SUBMITTED
@@ -74,6 +82,11 @@ model Restaurant {
   // (an email listed in ADMIN_EMAILS) approves them on /admin/restaurants.
   isApproved Boolean   @default(false)
   approvedAt DateTime?
+
+  // Online payments (added). The restaurant's own Stripe Connect account receives the money.
+  stripeAccountId      String? @unique
+  stripeChargesEnabled Boolean @default(false) // Stripe says the account can take card payments
+  acceptsOnlinePayment Boolean @default(false) // owner turned online payment on
 
   // Group order rules (spec 7.4)
   acceptsGroupOrders  Boolean @default(true)
@@ -218,6 +231,11 @@ model GroupOrder {
   totalCents     Int     @default(0)
   // (added) The special price used at submit, e.g. "Dinner rush +10%"; null if none.
   priceRuleLabel String?
+
+  // (added) Online payment through Stripe; all null for pay-at-pickup orders.
+  paymentStatus           PaymentStatus?
+  stripeCheckoutSessionId String?        @unique
+  stripePaymentIntentId   String?
 
   ownerNote    String? // note from the restaurant, visible to the organizer
   rejectReason String?

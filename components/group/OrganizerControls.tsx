@@ -101,7 +101,17 @@ export function AddForSomeone({ orderId, menu, defaultName }: { orderId: string;
   );
 }
 
-export function OrganizerActions({ orderId, canSubmit, collectionOpen }: { orderId: string; canSubmit: boolean; collectionOpen: boolean }) {
+export function OrganizerActions({
+  orderId,
+  canSubmit,
+  collectionOpen,
+  paysByCard = false,
+}: {
+  orderId: string;
+  canSubmit: boolean;
+  collectionOpen: boolean;
+  paysByCard?: boolean;
+}) {
   const call = useOrganizerApi();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -113,15 +123,34 @@ export function OrganizerActions({ orderId, canSubmit, collectionOpen }: { order
     setBusy(null);
   }
 
+  // Card restaurants: the server answers with Stripe's checkout page; go there.
+  async function payAndSubmit() {
+    if (!confirm("Pay by card and send this order? Your card is held now and only charged when the restaurant accepts. People can't change items after this.")) return;
+    setBusy("submit");
+    setError(null);
+    const res = await fetch(`/api/group-orders/${orderId}/submit`, { method: "POST" }).catch(() => null);
+    const data = await res?.json().catch(() => ({}));
+    if (res?.ok && data?.checkoutUrl) {
+      window.location.href = data.checkoutUrl;
+      return;
+    }
+    setBusy(null);
+    setError(data?.error ?? "Something went wrong. Please try again.");
+  }
+
   return (
     <div className="space-y-2">
       <div className="flex flex-col gap-2 sm:flex-row">
         <button
           disabled={!canSubmit || busy !== null}
-          onClick={() => run("submit", `/api/group-orders/${orderId}/submit`, "Send this order to the restaurant? People won't be able to add or change items after this.")}
+          onClick={() =>
+            paysByCard
+              ? payAndSubmit()
+              : run("submit", `/api/group-orders/${orderId}/submit`, "Send this order to the restaurant? People won't be able to add or change items after this.")
+          }
           className="rounded-lg bg-orange-600 px-5 py-3 font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy === "submit" ? "Submitting…" : "Submit to Restaurant"}
+          {busy === "submit" ? (paysByCard ? "Opening payment…" : "Submitting…") : paysByCard ? "Pay & Submit to Restaurant" : "Submit to Restaurant"}
         </button>
         {collectionOpen && (
           <button
@@ -134,6 +163,29 @@ export function OrganizerActions({ orderId, canSubmit, collectionOpen }: { order
         )}
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
+/** Shown while a card payment was started but not finished. */
+export function PaymentPending({ orderId }: { orderId: string }) {
+  const call = useOrganizerApi();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900" data-testid="payment-pending">
+      <p className="font-semibold">Card payment not finished</p>
+      <p>The order is locked while you pay. Finish paying to send it, or cancel the payment to change items.</p>
+      <button
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await call(`/api/group-orders/${orderId}/payment/cancel`, "POST");
+          setBusy(false);
+        }}
+        className="rounded-lg border border-indigo-300 bg-white px-4 py-2 font-semibold hover:bg-indigo-100 disabled:opacity-50"
+      >
+        {busy ? "Cancelling…" : "Cancel payment and edit the order"}
+      </button>
     </div>
   );
 }

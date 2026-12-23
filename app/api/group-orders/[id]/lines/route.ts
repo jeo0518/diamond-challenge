@@ -4,13 +4,14 @@ import { NextResponse } from "next/server";
 import { badRequest, readJson } from "@/lib/owner";
 import { addLineSchema } from "@/lib/validation/groupOrder";
 import { addOrderLine, makeOrganizerToken } from "@/lib/groupOrders";
-import { notCollecting, requireOrganizerApi } from "@/lib/organizerApi";
+import { notCollecting, paymentInProgress, requireOrganizerApi } from "@/lib/organizerApi";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const auth = await requireOrganizerApi(id);
   if (auth.error) return auth.error;
   if (auth.order.status !== "COLLECTING") return notCollecting();
+  if (auth.order.paymentStatus === "PENDING") return paymentInProgress();
 
   const parsed = addLineSchema.safeParse(await readJson(request));
   if (!parsed.success) return badRequest(parsed.error.issues);

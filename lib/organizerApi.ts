@@ -15,5 +15,9 @@ export async function requireOrganizerApi(orderId: string) {
   return { user: auth.user, order };
 }
 
+/** While the organizer is paying, the order can't change. */
+export const paymentInProgress = () =>
+  NextResponse.json({ error: "Payment in progress. Finish or cancel the card payment to change the order." }, { status: 409 });
+
 export const notCollecting = () =>
   NextResponse.json({ error: "This order has already been submitted or closed." }, { status: 409 });

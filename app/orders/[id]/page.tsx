@@ -16,6 +16,7 @@ import AutoRefresh from "@/components/AutoRefresh";
 import CancelOrderButton from "@/components/group/CancelOrderButton";
 import SplitCostTable from "@/components/SplitCostTable";
 import { orderMoney } from "@/lib/groupOrderPricing";
+import { PAYMENT_LABELS } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Order — GroupGrub" };
 
@@ -145,7 +146,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 </div>
               </dl>
             )}
-            <p className="mt-2 text-xs text-gray-500">Payment happens outside the app (e.g. at pickup).</p>
+            <p className="mt-2 text-xs text-gray-500" data-testid="payment-status">
+              {order.paymentStatus ? `💳 ${PAYMENT_LABELS[order.paymentStatus]}` : "Pay the restaurant directly (e.g. at pickup)."}
+            </p>
           </div>
           {!neverPriced && order.lines.length > 0 && (
             <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">

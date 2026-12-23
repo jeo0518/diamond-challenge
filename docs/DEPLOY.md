@@ -160,6 +160,33 @@ Follow "Asking restaurants" and "How they join" in the README. Sit with the owne
 | The first page load after a quiet period is slow | Neon's free plan pauses the database when it's idle; it wakes up in a few seconds. |
 | Restaurant search is empty for customers | Restaurants must turn on **Accepting group orders** and add time slots. Customers more than 25 mi away need to pick "Any distance". |
 
+## Step 8: Online payments (optional, Stripe)
+
+Skip this and every restaurant stays "pay at pickup". **Use test mode first.** Nothing real is charged.
+
+1. An **adult or your organization** creates a Stripe account at **stripe.com** (it's the platform account for the whole site).
+2. In the Stripe dashboard, turn on **Connect** (choose the **Express** account type for restaurants).
+3. Make sure **Test mode** is on. Under **Developers → API keys**, copy the **Secret key** (`sk_test_…`).
+4. Under **Developers → Webhooks**, add an endpoint:
+   - **URL:** `https://<your-site>/api/stripe/webhook`
+   - **Events:** `checkout.session.completed`, `checkout.session.expired`, `account.updated`
+   - Copy its **Signing secret** (`whsec_…`).
+5. In Vercel → **Environment Variables**, add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, then **Redeploy**.
+6. **Try it:**
+   - As a restaurant owner: **Payments → Connect with Stripe**. In test mode, Stripe's form accepts test data.
+   - Turn on **Take card payments online**.
+   - As an organizer: start an order, click **Pay & Submit**, and pay with the test card `4242 4242 4242 4242`
+     (any future date, any CVC).
+   - As the owner: **Accept**. The payment shows as captured in Stripe's dashboard.
+
+**Fees: decide this before going live.** With this setup the charge is created by the site's Stripe account and
+the money is sent on to the restaurant, so Stripe normally bills its **card processing fees to the site's account**,
+not the restaurant's. Check Stripe's current Connect pricing, and decide whether to absorb that or change the setup
+(for example, a small platform fee) before taking real money.
+
+**Going live** means switching to live keys (`sk_live_…`) and a live webhook, and following Stripe's
+requirements for your organization. Card holds only last about a week, so restaurants should accept orders soon after they come in.
+
 ## Before you announce it publicly
 
 New restaurants stay hidden until someone in `ADMIN_EMAILS` approves them on **Admin → Restaurants**, so only

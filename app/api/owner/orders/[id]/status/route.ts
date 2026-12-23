@@ -6,6 +6,7 @@ import { ownerStatusSchema } from "@/lib/validation/ownerOrder";
 import { changeStatus } from "@/lib/groupOrders";
 import { canTransition } from "@/lib/orderStatus";
 import { notifyStatusToOrganizer } from "@/lib/notifications";
+import { capturePayment, releasePayment } from "@/lib/payments";
 import { siteUrl } from "@/lib/siteUrl";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -25,6 +26,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: `This order is ${order.status.toLowerCase()} and can't be marked ${to.toLowerCase()}.` }, { status: 409 });
   }
 
+  // Card payments: charge the held card BEFORE accepting (if it fails, the order stays as it is).
+  if (to === "ACCEPTED") {
+    try {
+      await capturePayment(order);
+    } catch (e) {
+      return NextResponse.json({ error: (e as Error).message }, { status: 409 });
+    }
+  }
+
   try {
     await prisma.$transaction((tx) =>
       changeStatus(tx, order, to, auth.user.id, to === "REJECTED" ? reason : undefined, to === "REJECTED" ? { rejectReason: reason } : {}),
@@ -32,6 +42,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 });
   }
+  if (to === "REJECTED") await releasePayment(order); // un-hold the card
   await notifyStatusToOrganizer(order.id, to, siteUrl(request)); // email the organizer (accepted/rejected/ready)
   return NextResponse.json({ ok: true });
 }

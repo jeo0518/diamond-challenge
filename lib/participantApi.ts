@@ -17,7 +17,7 @@ export function readToken(request: Request): string | null {
 export async function openOrderByCode(shareCode: string) {
   const order = await prisma.groupOrder.findUnique({ where: { shareCode } });
   if (!order) return { error: NextResponse.json({ error: "This group order link isn't valid." }, { status: 404 }) };
-  if (order.status !== "COLLECTING" || order.participantDeadline <= new Date()) {
+  if (order.status !== "COLLECTING" || order.participantDeadline <= new Date() || order.paymentStatus === "PENDING") {
     return { error: NextResponse.json({ error: "This group order is closed. Ask the organizer to add anything else." }, { status: 409 }) };
   }
   return { order };

@@ -11,6 +11,7 @@ import { isVisibleToCustomers } from "@/lib/visibility";
 import { wallClock } from "@/lib/timezone";
 import { requireRoleApi } from "@/lib/session";
 import { notifyNewOrder } from "@/lib/notifications";
+import { startCheckout, takesCards } from "@/lib/payments";
 import { siteUrl } from "@/lib/siteUrl";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -51,8 +52,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
   if (problems.length > 0) return NextResponse.json({ error: problems.join(" "), problems }, { status: 400 });
 
-  // TODO: payments — v0.1 has no online payment. The total is shown and paid outside the app
-  // (e.g. at pickup). A payment step (e.g. Stripe) would go here, before the order is submitted.
+  // Online payment: restaurants that take cards send the organizer to Stripe Checkout first.
+  // The order is submitted when the card is authorized (see lib/payments.ts → finishCheckout).
+  // Restaurants without online payment stay "pay at pickup" and submit right away.
+  if (takesCards(restaurant)) {
+    const organizer = await prisma.user.findUniqueOrThrow({ where: { id: order.organizerId }, select: { email: true } });
+    try {
+      const checkoutUrl = await startCheckout({ ...order, organizer }, price.total, price.totalQty, siteUrl(request));
+      return NextResponse.json({ ok: true, checkoutUrl });
+    } catch (e) {
+      console.error("[payments] Couldn't start checkout:", (e as Error).message);
+      return NextResponse.json({ error: "Couldn't start the card payment. Please try again in a minute." }, { status: 502 });
+    }
+  }
 
   try {
     await prisma.$transaction((tx) =>

@@ -43,7 +43,7 @@ export function notifyNewOrder(orderId: string, baseUrl: string) {
         [
           `Hi ${o.restaurant.owner.name},`,
           `${o.organizer.name} sent ${o.restaurant.name} a group order.`,
-          `${o.eventName}\n${when(o)}\n${items(o)} items for ${people} ${people === 1 ? "person" : "people"} · total ${formatCents(o.totalCents)}`,
+          `${o.eventName}\n${when(o)}\n${items(o)} items for ${people} ${people === 1 ? "person" : "people"} · total ${formatCents(o.totalCents)}${o.paymentStatus === "AUTHORIZED" ? " · card held (charged when you accept)" : ""}`,
           "Please accept or reject it soon so the organizer can plan.",
         ],
         { label: "Review the order", url: `${baseUrl}/owner/orders/${o.id}` },
@@ -75,11 +75,11 @@ export function notifyCancelledToRestaurant(orderId: string, reason: string | un
 const STATUS_MESSAGES: Record<string, (o: Order) => { subject: string; body: string }> = {
   ACCEPTED: (o) => ({
     subject: `Accepted: ${o.eventName}`,
-    body: `Good news! ${o.restaurant.name} accepted your group order. ${when(o)}. Total: ${formatCents(o.totalCents)} (paid to the restaurant).`,
+    body: `Good news! ${o.restaurant.name} accepted your group order. ${when(o)}. Total: ${formatCents(o.totalCents)}${o.paymentStatus === "PAID" ? " — your card has now been charged." : " (pay the restaurant directly)."}`,
   }),
   REJECTED: (o) => ({
     subject: `Not accepted: ${o.eventName}`,
-    body: `Sorry, ${o.restaurant.name} couldn't accept your group order "${o.eventName}".${o.rejectReason ? ` Their reason: ${o.rejectReason}` : ""} You can reorder for another time or try another restaurant.`,
+    body: `Sorry, ${o.restaurant.name} couldn't accept your group order "${o.eventName}".${o.rejectReason ? ` Their reason: ${o.rejectReason}` : ""} ${o.paymentStatus === "RELEASED" || o.paymentStatus === "AUTHORIZED" ? " Your card was not charged; the hold is released." : ""} You can reorder for another time or try another restaurant.`,
   }),
   READY: (o) => ({
     subject: `Ready: ${o.eventName}`,

@@ -99,6 +99,23 @@ There are two separate account types with separate pages:
   - No email for "preparing" or "completed", to keep inboxes quiet. Participants have no accounts, so they get no email.
   - A failed email never blocks an order; it's only logged.
 
+## Online card payments (optional, Stripe)
+
+Off unless the site has Stripe keys (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`); then each restaurant
+chooses on its **Payments** page. Without them, everything is pay-at-pickup as before.
+
+1. **Connect:** the owner clicks **Connect with Stripe** and fills in Stripe's own sign-up form
+   (Stripe Connect Express). Money goes to the restaurant's Stripe account; GroupGrub never holds it.
+2. **Organizer pays the whole order:** **Pay & Submit** opens Stripe Checkout. The card is **held**, not charged.
+   The order is locked while paying. Cancelling the payment unlocks it.
+3. **Restaurant accepts:** the card is **charged**. If charging fails (holds expire after about a week),
+   the owner sees why and the order stays as it was.
+4. **Rejected, or cancelled before acceptance:** the hold is **released** (nothing charged).
+5. After acceptance there's no in-app cancel. Refunds are done in the restaurant's Stripe dashboard.
+
+Stripe's webhook (`/api/stripe/webhook`) finishes the order even if the organizer closes the tab after paying.
+The split-cost view still shows what each person owes the organizer.
+
 ## Special prices by day/time
 
 On **Pricing**, owners can add special prices:
@@ -140,7 +157,8 @@ New restaurants are **hidden from customers until an admin approves them**, so n
 |---|---|
 | `/owner/restaurant` | Profile: name, cuisine, address, map coordinates, phone, hours, photo URL. A new owner starts here. |
 | `/owner/menu` | Categories and items, available on/off, option groups (e.g. Size: required, pick 1). |
-| `/owner/pricing` | Bulk discount tiers, service/delivery fees, per-item bulk prices, live price preview. |
+| `/owner/pricing` | Bulk discount tiers, service/delivery fees, per-item bulk prices, special prices by day/time, live price preview. |
+| `/owner/payments` | Connect a Stripe account and turn online card payments on/off (optional). |
 | `/owner/settings` | Accepting orders on/off, min/max size (items), max people per order, lead time, pickup/delivery, time slots, notes. |
 
 Deleting a menu item or category only hides it (soft delete), so past orders never change.
@@ -330,8 +348,8 @@ Each item was checked by automated browser tests (Playwright) against a producti
 
 ## Not in v0.1 (on purpose)
 
-Real payments (see `// TODO: payments` in `app/api/group-orders/[id]/submit/route.ts`), driver dispatch, notifications,
-reviews, paid map APIs/address autocomplete, native apps, an admin panel, and per-restaurant time zones.
+Driver dispatch, SMS/push notifications, reviews, chat, paid map APIs/address autocomplete, native apps, per-person
+payments (only the organizer pays online), in-app refunds, and per-restaurant time zones.
 
 ## Changing the database schema
 

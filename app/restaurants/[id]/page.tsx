@@ -12,6 +12,7 @@ import { DAY_NAMES, formatCents, formatDelta, formatLeadTime, formatMiles, forma
 import SampleBadge from "@/components/SampleBadge";
 import FavoriteButton from "@/components/FavoriteButton";
 import { describeWhen, formatPercent } from "@/lib/priceRules";
+import { takesCards } from "@/lib/payments";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -238,6 +239,7 @@ export default async function RestaurantDetailPage({ params, searchParams }: { p
                   : "No"}
               </Row>
               {restaurant.serviceFee ? <Row label="Service fee">{formatCents(restaurant.serviceFee)}</Row> : null}
+              <Row label="Payment">{takesCards(restaurant) ? "💳 Card online (organizer)" : "Pay at pickup"}</Row>
             </dl>
             {restaurant.organizerNotes && (
               <p className="mt-3 rounded-lg bg-orange-50 p-2 text-sm text-orange-900">📝 {restaurant.organizerNotes}</p>

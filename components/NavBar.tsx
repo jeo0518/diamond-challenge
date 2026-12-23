@@ -19,6 +19,7 @@ const OWNER_LINKS = [
   { href: "/owner/menu", label: "Menu" },
   { href: "/owner/pricing", label: "Pricing" },
   { href: "/owner/settings", label: "Settings" },
+  { href: "/owner/payments", label: "Payments" },
 ];
 
 export default async function NavBar() {

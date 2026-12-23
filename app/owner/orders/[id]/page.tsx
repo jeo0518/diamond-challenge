@@ -11,6 +11,7 @@ import { STATUS_COLORS, STATUS_LABELS } from "@/lib/orderStatus";
 import NeedsRestaurant from "@/components/owner/NeedsRestaurant";
 import SampleBadge from "@/components/SampleBadge";
 import OwnerOrderActions from "@/components/owner/OwnerOrderActions";
+import { PAYMENT_LABELS } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Order — GroupGrub" };
 
@@ -120,7 +121,11 @@ export default async function OwnerOrderPage({ params }: { params: Promise<{ id:
               <dd>{formatCents(order.totalCents)}</dd>
             </div>
           </dl>
-          <p className="mt-2 text-xs text-gray-500">Payment is collected outside the app (e.g. at pickup).</p>
+          <p className="mt-2 text-xs text-gray-600" data-testid="payment-status">
+            {order.paymentStatus
+              ? `💳 ${PAYMENT_LABELS[order.paymentStatus]}${order.paymentStatus === "AUTHORIZED" ? ". Accepting charges the card; rejecting releases it." : ""}`
+              : "Collect payment directly (e.g. at pickup)."}
+          </p>
         </section>
 
         <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">

@@ -19,7 +19,9 @@ import { wallClock } from "@/lib/timezone";
 import SampleBadge from "@/components/SampleBadge";
 import AutoRefresh from "@/components/AutoRefresh";
 import CancelOrderButton from "@/components/group/CancelOrderButton";
-import { AddForSomeone, OrganizerActions, RemoveLineButton, ShareLink } from "@/components/group/OrganizerControls";
+import { cancelCheckout, finishCheckout, takesCards } from "@/lib/payments";
+import { getStripe } from "@/lib/stripe";
+import { AddForSomeone, OrganizerActions, PaymentPending, RemoveLineButton, ShareLink } from "@/components/group/OrganizerControls";
 
 export const metadata: Metadata = { title: "Group order — GroupGrub" };
 
@@ -28,7 +30,7 @@ export default async function GroupOrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ copied?: string; skipped?: string }>;
+  searchParams: Promise<{ copied?: string; skipped?: string; payment?: string }>;
 }) {
   const user = await requireRole("CUSTOMER");
   const { id } = await params;
@@ -36,7 +38,22 @@ export default async function GroupOrderPage({
   if (!order) notFound(); // not found OR not this user's order
   // Once submitted (or cancelled), the order lives on its order-history page with the timeline.
   if (order.status !== "COLLECTING") redirect(`/orders/${order.id}`);
-  const { copied, skipped } = await searchParams;
+  const { copied, skipped, payment } = await searchParams;
+
+  // A card payment was started: if Stripe finished it (webhook not here yet), submit now;
+  // if the checkout expired, unlock the order.
+  let paymentPending = order.paymentStatus === "PENDING";
+  if (paymentPending && order.stripeCheckoutSessionId && getStripe()) {
+    const h0 = await headers();
+    const host0 = h0.get("x-forwarded-host") ?? h0.get("host") ?? "localhost:3000";
+    const base0 = process.env.NEXTAUTH_URL?.trim().replace(/\/+$/, "") || `${h0.get("x-forwarded-proto") ?? (host0.startsWith("localhost") ? "http" : "https")}://${host0}`;
+    const result = await finishCheckout(order.stripeCheckoutSessionId, base0).catch(() => null);
+    if (result?.submitted) redirect(`/orders/${order.id}`);
+    // Came back with "Cancel" on Stripe's page: unlock the order right away.
+    if (payment === "cancelled") await cancelCheckout(order);
+    const fresh = await loadOrganizerOrder(id, user.id);
+    paymentPending = fresh?.paymentStatus === "PENDING";
+  }
   const skippedItems = skipped ? skipped.split("|").filter(Boolean) : [];
   const { restaurant } = order;
 
@@ -114,7 +131,15 @@ export default async function GroupOrderPage({
         </div>
       )}
 
-      {collectionOpen && <ShareLink url={shareUrl} />}
+      {payment === "cancelled" && !paymentPending && (
+        <p className="rounded-xl bg-gray-100 p-4 text-sm">Card payment cancelled. Nothing was charged; you can change the order and pay again.</p>
+      )}
+      {payment === "failed" && !paymentPending && (
+        <p className="rounded-xl bg-red-50 p-4 text-sm text-red-800">The card payment didn&apos;t go through, so the order wasn&apos;t sent. Please try again.</p>
+      )}
+      {paymentPending && <PaymentPending orderId={order.id} />}
+
+      {collectionOpen && !paymentPending && <ShareLink url={shareUrl} />}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
         {/* Who ordered what */}
@@ -153,7 +178,7 @@ export default async function GroupOrderPage({
                       <div className="shrink-0 text-right">
                         <p>{formatCents(priced.lineTotal)}</p>
                         {priced.usedBulkPrice && <p className="text-xs text-green-700">bulk price</p>}
-                        {<RemoveLineButton orderId={order.id} lineId={l.id} label={`${l.quantity} × ${l.itemNameSnapshot} for ${person}`} />}
+                        {!paymentPending && <RemoveLineButton orderId={order.id} lineId={l.id} label={`${l.quantity} × ${l.itemNameSnapshot} for ${person}`} />}
                       </div>
                     </li>
                   );
@@ -162,7 +187,7 @@ export default async function GroupOrderPage({
             </div>
           ))}
 
-          <AddForSomeone orderId={order.id} menu={menu} defaultName={user.name} />
+          {!paymentPending && <AddForSomeone orderId={order.id} menu={menu} defaultName={user.name} />}
         </section>
 
         {/* Totals + submit */}
@@ -191,7 +216,6 @@ export default async function GroupOrderPage({
                 Bulk-priced items don&apos;t get the % discount.
               </p>
             )}
-            <p className="text-xs text-gray-500">Payment happens outside the app (e.g. at pickup).</p>
           </div>
 
           {itemTotals.size > 0 && (
@@ -214,7 +238,12 @@ export default async function GroupOrderPage({
               ) : (
                 <p className="text-sm text-green-700">✓ Meets the restaurant&apos;s rules ({restaurant.minGroupSize}+ items).</p>
               )}
-              <OrganizerActions orderId={order.id} canSubmit={problems.length === 0} collectionOpen={collectionOpen} />
+              <OrganizerActions orderId={order.id} canSubmit={problems.length === 0 && !paymentPending} collectionOpen={collectionOpen && !paymentPending} paysByCard={takesCards(restaurant)} />
+              {takesCards(restaurant) ? (
+                <p className="text-xs text-gray-600" data-testid="pays-by-card">💳 This restaurant takes card payment: your card is held when you submit and charged only when they accept.</p>
+              ) : (
+                <p className="text-xs text-gray-500">Pay the restaurant directly (e.g. at pickup).</p>
+              )}
               <div className="border-t border-gray-100 pt-3">
                 <CancelOrderButton orderId={order.id} />
               </div>

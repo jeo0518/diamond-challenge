@@ -93,6 +93,11 @@ There are two separate account types with separate pages:
   (max 3 links per hour). Only a hash of the link's token is stored.
 - **Emails** are sent with [Resend](https://resend.com) when `RESEND_API_KEY` is set (see `docs/DEPLOY.md`).
   Without a key (on your Mac), each email is **printed in the terminal** running `npm run dev`. Copy the link from there.
+- **Order emails:**
+  - **To the restaurant owner:** each new order (with a link to review it), and when an organizer cancels an order they already sent.
+  - **To the organizer:** when their order is accepted, rejected (with the reason) or ready, and when the restaurant leaves a note.
+  - No email for "preparing" or "completed", to keep inboxes quiet. Participants have no accounts, so they get no email.
+  - A failed email never blocks an order; it's only logged.
 
 ## Restaurant approval (admins)
 

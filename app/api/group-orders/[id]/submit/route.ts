@@ -9,8 +9,10 @@ import { isSlotTime } from "@/lib/timeSlots";
 import { isVisibleToCustomers } from "@/lib/visibility";
 import { wallClock } from "@/lib/timezone";
 import { requireRoleApi } from "@/lib/session";
+import { notifyNewOrder } from "@/lib/notifications";
+import { siteUrl } from "@/lib/siteUrl";
 
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireRoleApi("CUSTOMER");
   if (auth.error) return auth.error;
   const { id } = await params;
@@ -63,5 +65,6 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 });
   }
+  await notifyNewOrder(order.id, siteUrl(request)); // email the restaurant
   return NextResponse.json({ ok: true, totalCents: price.total });
 }

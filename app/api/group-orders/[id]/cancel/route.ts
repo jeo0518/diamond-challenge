@@ -7,6 +7,8 @@ import { cancelSchema } from "@/lib/validation/groupOrder";
 import { changeStatus } from "@/lib/groupOrders";
 import { canTransition } from "@/lib/orderStatus";
 import { requireOrganizerApi } from "@/lib/organizerApi";
+import { notifyCancelledToRestaurant } from "@/lib/notifications";
+import { siteUrl } from "@/lib/siteUrl";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,5 +30,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 });
   }
+  // The restaurant only knows about orders that were sent to it.
+  if (auth.order.status === "SUBMITTED") await notifyCancelledToRestaurant(auth.order.id, parsed.data.reason, siteUrl(request));
   return NextResponse.json({ ok: true });
 }

@@ -5,6 +5,8 @@ import { badRequest, readJson, requireOwnerApi } from "@/lib/owner";
 import { ownerStatusSchema } from "@/lib/validation/ownerOrder";
 import { changeStatus } from "@/lib/groupOrders";
 import { canTransition } from "@/lib/orderStatus";
+import { notifyStatusToOrganizer } from "@/lib/notifications";
+import { siteUrl } from "@/lib/siteUrl";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireOwnerApi();
@@ -30,5 +32,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 });
   }
+  await notifyStatusToOrganizer(order.id, to, siteUrl(request)); // email the organizer (accepted/rejected/ready)
   return NextResponse.json({ ok: true });
 }
